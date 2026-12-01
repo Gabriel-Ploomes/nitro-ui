@@ -37,7 +37,7 @@ export function ContactRow({ name, phone }: { name: string; phone: string }) {
 `accessibilityHint` tells the user what happens when they act on a view. Screen readers read it after the label, and users can turn hints off, so keep the essential information in the label.
 
 ```tsx
-<Text gestureRecognizers={openMessage} accessibilityHint="Opens the message">
+<Text gestureRecognizers={[openTap]} accessibilityHint="Opens the message">
   Lunch on Friday?
 </Text>
 ```
