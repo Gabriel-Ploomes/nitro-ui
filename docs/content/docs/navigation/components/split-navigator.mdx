@@ -18,7 +18,7 @@ Given a `Split` with `Notes` and `Note` routes, `Notes` becomes the sidebar.
 </Split.Navigator>
 ```
 
-From the sidebar, `navigation.showDetail('Note', { title: title })` opens a note beside it and closes the one opened before. `navigation.push` adds a screen above the open note, and a completed native back action pops it. A screen that prevents its removal in `beforeRemove` shows again after that back action. Folding, rotating or resizing the window rearranges the same routes, so each screen keeps its state. [Split.Screen](/docs/navigation/components/split-screen) · [Navigation](/docs/navigation)
+From the sidebar, `navigation.showDetail('Note', { title: title })` opens a note beside it and closes the one opened before. `navigation.push` adds a screen above the open note, and a completed native back action pops it. A screen that prevents its removal in `beforeRemove` stays. On iOS the back action takes it away first, and it then shows again. Folding, rotating or resizing the window rearranges the same routes, so each screen keeps its state. [Split.Screen](/docs/navigation/components/split-screen) · [Navigation](/docs/navigation)
 
 ## When the sidebar and detail fit
 
@@ -76,13 +76,13 @@ Android has one way to show the sidebar, which is beside the detail. `detailOnly
 
 ## Show an inspector
 
-An inspector is a panel about the focused screen, such as a note's details or a document's outline. Give a screen an `inspector` option that renders it, then call `showInspector()` from `useSplitView()`.
+An inspector is a panel about the focused screen, such as a note's details or a document's outline. Give a screen an `inspector` option with the panel, then call `showInspector()` from `useSplitView()`.
 
 ```tsx
 <Split.Screen
   name="Note"
   component={Note}
-  options={{ inspector: () => <NoteDetails />, inspectorTitle: 'Details' }}
+  options={{ inspector: <NoteDetails />, inspectorTitle: 'Details' }}
 />
 ```
 
