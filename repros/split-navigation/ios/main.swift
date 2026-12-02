@@ -28,7 +28,7 @@ class Scene: UIResponder, UIWindowSceneDelegate {
     }
     let observer = NativeCallback<Double, Void> { count in
       self.observations.append("Native pop callback count = \(count)")
-      // A prevented React action makes no changes to the host's route children.
+      try self.split.restoreScreens()
     }
     _ = try! split.addOnPopListener(listener: observer)
     Task { @MainActor in

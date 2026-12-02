@@ -8,16 +8,18 @@ const renderer = resolve(packages, 'nitro-ui-renderer')
 const reactPath = Bun.resolveSync('react', navigation)
 const corePath = Bun.resolveSync('@react-navigation/core', navigation)
 const reconcilerPath = Bun.resolveSync('react-reconciler', renderer)
-const { createElement } = await import(reactPath)
+const { createElement, useEffect, useState } = await import(reactPath)
 const { BaseNavigationContainer, createNavigationContainerRef } = await import(corePath)
 const { default: createReconciler } = await import(reconcilerPath)
 
 const nativeParent = {}
 const subscription = { remove() {} }
+let restores = 0
 let reportNativePop
 class NativeSplit {
   isCollapsed = true
   displayMode = 'detailOnly'
+  restoreScreens() { restores++ }
   attachTo() {}
   removeFromParent() {}
   addOnCollapsedChangedListener() { return subscription }
@@ -41,11 +43,14 @@ const { useSplitView } = await import(`${navigation}/src/useSplitView.ts`)
 const Split = createSplitNavigator()
 
 function EmptyScreen() { return null }
+let inspectorMounted = false
 function Inspector() {
   useSplitView()
+  inspectorMounted = true
   return null
 }
 
+let currentPriority = 0
 const hostContext = {}
 const reactRenderer = createReconciler({
   isPrimaryRenderer: true,
@@ -57,9 +62,9 @@ const reactRenderer = createReconciler({
   noTimeout: -1,
   getRootHostContext: () => hostContext,
   getChildHostContext: () => hostContext,
-  getCurrentUpdatePriority: () => 32,
-  resolveUpdatePriority: () => 32,
-  setCurrentUpdatePriority() {},
+  getCurrentUpdatePriority: () => currentPriority,
+  resolveUpdatePriority: () => currentPriority || 32,
+  setCurrentUpdatePriority(priority) { currentPriority = priority },
   trackSchedulerEvent() {},
   resolveEventTimeStamp: () => performance.now(),
   resolveEventType: () => null,
@@ -78,7 +83,8 @@ function mount(editProps, onError) {
   const sidebar = createElement(Split.Screen, { name: 'Sidebar', component: EmptyScreen })
   const document = createElement(Split.Screen, { name: 'Document', component: EmptyScreen })
   const edit = createElement(Split.Screen, { name: 'Edit', component: EmptyScreen, ...editProps })
-  const navigator = createElement(Split.Navigator, null, sidebar, document, edit)
+  const confirm = createElement(Split.Screen, { name: 'ConfirmDiscard', component: EmptyScreen })
+  const navigator = createElement(Split.Navigator, null, sidebar, document, edit, confirm)
   const initialState = { index: 2, routes: [{ name: 'Sidebar' }, { name: 'Document' }, { name: 'Edit' }] }
   const tree = createElement(BaseNavigationContainer, { ref: ref, initialState: initialState }, navigator)
   reactRenderer.updateContainerSync(tree, root)
@@ -103,5 +109,54 @@ console.log('beforeRemove cancelled the pop. React still focuses', after.name)
 
 let inspectorError
 mount({ options: { inspector: Inspector } }, (error) => { inspectorError = error })
-assert.match(inspectorError?.message, /useSplitView must be used inside a split navigator/)
-console.log('Rendering the inspector component threw:', inspectorError.message)
+
+assert.equal(inspectorError, undefined)
+assert.equal(inspectorMounted, true)
+assert.equal(restores, 1)
+console.log('Plain cancellation called restoreScreens once; inspector mounted under its provider')
+restores = 0
+const confirmRef = mount({ listeners: ({ navigation }) => ({
+  beforeRemove(event) {
+    event.preventDefault()
+    navigation.push('ConfirmDiscard')
+  },
+}) }, (error) => { throw error })
+reactRenderer.flushSyncFromReconciler(() => reportNativePop(1))
+const afterPush = confirmRef.getRootState()
+const routeNames = afterPush.routes.map((route) => route.name)
+assert.equal(restores, 0)
+console.log('After cancelled pop and confirm push:', routeNames, 'restores:', restores)
+assert.equal(confirmRef.getCurrentRoute().name, 'ConfirmDiscard')
+reactRenderer.flushSyncFromReconciler(() => confirmRef.goBack())
+console.log('After dismissing confirmation, React focuses', confirmRef.getCurrentRoute().name)
+assert.equal(confirmRef.getCurrentRoute().name, 'Edit')
+const allowedRef = mount({}, (error) => { throw error })
+restores = 0
+reactRenderer.flushSyncFromReconciler(() => reportNativePop(1))
+const allowedRoute = allowedRef.getCurrentRoute()
+assert.equal(allowedRoute.name, 'Document')
+assert.equal(restores, 0)
+console.log('Allowed Back: React focuses', allowedRoute.name)
+
+let editorNavigation
+let renderError
+function EditScreen({ navigation }) {
+  editorNavigation = navigation
+  return null
+}
+function DocumentInspector() {
+  useSplitView()
+  useState('document')
+  return null
+}
+function HistoryInspector() {
+  useSplitView()
+  useState('history')
+  useEffect(() => {}, [])
+  return null
+}
+mount({ component: EditScreen, options: { inspector: DocumentInspector } }, (error) => { renderError = error })
+assert.equal(renderError, undefined)
+reactRenderer.flushSyncFromReconciler(() => editorNavigation.setOptions({ inspector: HistoryInspector }))
+assert.match(renderError?.message, /Rendered more hooks/)
+console.log('Changing inspector on the same Edit route:', renderError.message)

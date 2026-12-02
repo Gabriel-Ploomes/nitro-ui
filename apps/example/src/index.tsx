@@ -4,7 +4,7 @@ import {
   ViewController,
   Window,
 } from "nitro-ui-renderer";
-import { App } from "./App";
+import { App } from "./SplitBackReview";
 
 Application.registerRoot((scene) => {
   const viewController = new ViewController();

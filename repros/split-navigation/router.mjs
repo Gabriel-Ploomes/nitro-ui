@@ -16,6 +16,24 @@ const after = router.getStateForRouteNamesChange(before, {
   routeKeyChanges: [],
 })
 const names = after.routes.map((route) => route.name)
-assert.deepEqual(names, ['Inbox', 'Home', 'Inbox'])
-assert.notEqual(after.routes[0].key, after.routes[2].key)
+assert.deepEqual(names, ['Inbox'])
+assert.equal(after.routes[0].key, before.routes[1].key)
 console.log('After promoting Inbox to the sidebar:', after.routes)
+
+const multipleHomes = {
+  routeNames: ['Home', 'Thread', 'Edit'],
+  routeParamList: { Home: { id: 'A' } },
+  routeGetIdList: { Home: ({ params }) => params?.id },
+}
+let state = router.getInitialState(multipleHomes)
+const originalSidebar = state.routes[0]
+for (const [name, params] of [['Thread'], ['Home', { id: 'B' }], ['Edit']]) {
+  const action = router.actionCreators.push(name, params)
+  state = router.getStateForAction(state, action, multipleHomes)
+}
+const returnToSidebar = { type: 'NAVIGATE', payload: { name: 'Home', params: { id: 'A' } } }
+const result = router.getStateForAction(state, returnToSidebar, multipleHomes)
+const routes = result.routes.map((route) => route.params?.id ?? route.name)
+assert.deepEqual(routes, ['B', 'Edit', 'A'])
+assert.equal(result.routes[2].key, originalSidebar.key)
+console.log('Route IDs after navigating back to Home(A):', routes)
