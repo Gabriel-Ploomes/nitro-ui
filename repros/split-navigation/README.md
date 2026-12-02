@@ -1,6 +1,6 @@
 # Split navigator review reproductions
 
-These fixtures exercise [PR #907 at 0c1d8cfc](https://github.com/margelo/nitro-ui/commit/0c1d8cfc1b8f000da496f63a97223cef39ffb514). The [previous fixtures](https://github.com/margelo/nitro-ui/tree/3142033bb338c4621b9114c8f7dacd8db697a47c/repros/split-navigation) record the results on `36a93a43`.
+These fixtures exercise [PR #907 at 2071c4e7](https://github.com/margelo/nitro-ui/commit/2071c4e7eaf1b0a66abd92d68927f718042585d8). The [previous fixtures](https://github.com/margelo/nitro-ui/tree/ab865eb5880fd20b3883a774474237d819352e75/repros/split-navigation) record the results on `0c1d8cfc`.
 
 ## Android example
 
@@ -32,11 +32,17 @@ The example starts on Edit with Sidebar and Document underneath. These checks ra
 1. Relaunch the app to start on Edit with the inspector enabled and closed.
 2. Press Back twice to reach ConfirmDiscard. This screen has no inspector.
 3. Tap **Request inspector and go back**. The tap calls `showInspector()` and then `navigation.goBack()` in the same handler.
-4. Edit’s **Inspector details** sheet opens. The [documented behavior](https://github.com/margelo/nitro-ui/blob/0c1d8cfc1b8f000da496f63a97223cef39ffb514/packages/nitro-ui-navigation/src/useSplitView.ts#L19) says the request does nothing while the focused screen has no inspector.
+4. Edit returns with its inspector closed.
+
+### Inspector requested on a screen that has one
+
+1. Relaunch the app, press Back twice, and tap **Use confirmation with an inspector**. Both this screen and the Edit screen underneath define an inspector.
+2. Tap **Request inspector and go back**. The tap calls `showInspector()` on the confirmation screen before calling `navigation.goBack()`.
+3. Edit returns with its inspector closed. The [API contract](https://github.com/margelo/nitro-ui/blob/2071c4e7eaf1b0a66abd92d68927f718042585d8/packages/nitro-ui-navigation/src/useSplitView.ts#L19) says it should stay shown on subsequently focused screens. The React fixture checks that the same request succeeds when the confirmation screen stays mounted.
 
 ## React and router checks
 
-Run these from the repository root. The React fixture uses React Navigation and the reconciler with a stub native host. The router fixture calls the PR's SplitRouter directly. The assertions capture the observed behavior, including the two remaining issues.
+Run these from the repository root. The React fixture uses React Navigation and the reconciler with a stub native host. The router fixture calls the PR's SplitRouter directly. The assertions capture the observed behavior, including the inspector request lost during a pop.
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
@@ -49,8 +55,8 @@ bun repros/split-navigation/router.mjs
 - With an open inspector, changing the option to `false` clears both the native visibility prop and `useSplitView().isInspectorVisible`.
 - Reordering the screen declarations to promote Inbox retains its original key. Navigating to Home(A) from Home(A), Thread, Home(B), Edit returns to the original Home(A) alone.
 - With adjacent Home(A) and Home(B) routes, navigating to Home(A) also returns to the original A alone.
-- With those same two routes, explicitly resetting to `[Home(B), Home(A)]` with their existing keys returns `[Home(A)]`. The previous PR head honored the requested order.
-- Calling `showInspector()` and `goBack()` in one handler on ConfirmDiscard sets the native visibility prop to true on Edit.
+- With those same two routes, explicitly resetting to `[Home(B), Home(A)]` with their existing keys preserves both existing keys in the requested order.
+- Calling `showInspector()` and `goBack()` in one handler leaves the native visibility prop false on Edit in both cases above. On the preceding commit, the same request from a screen that defined an inspector left the prop true.
 
 ## UIKit Back and sidebar overlay
 

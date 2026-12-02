@@ -198,14 +198,26 @@ function ConfirmScreen({ navigation }) {
   confirmNavigation = navigation
   return null
 }
-const batchedRef = mount({ options: { inspector: documentInspector } }, (error) => { throw error }, { component: ConfirmScreen })
-reactRenderer.flushSyncFromReconciler(() => batchedRef.navigate('ConfirmDiscard'))
-assert.equal(nativeInspectorVisible, false)
-reactRenderer.flushSyncFromReconciler(() => {
-  confirmSplit.showInspector()
-  confirmNavigation.goBack()
-})
-const backOnEdit = batchedRef.getCurrentRoute()
-assert.equal(backOnEdit.name, 'Edit')
-assert.equal(nativeInspectorVisible, true)
-console.log('Requesting an inspector on ConfirmDiscard and returning to Edit in the same handler opens the inspector on Edit')
+function fail(error) { throw error }
+for (const sourceHasInspector of [false, true]) {
+  const confirmOptions = { inspector: sourceHasInspector ? documentInspector : undefined }
+  const confirmScreen = { component: ConfirmScreen, options: confirmOptions }
+  const batchedRef = mount({ options: { inspector: documentInspector } }, fail, confirmScreen)
+  reactRenderer.flushSyncFromReconciler(() => batchedRef.navigate('ConfirmDiscard'))
+  if (sourceHasInspector) {
+    reactRenderer.flushSyncFromReconciler(() => confirmSplit.showInspector())
+    assert.equal(nativeInspectorVisible, true)
+    reactRenderer.flushSyncFromReconciler(() => confirmSplit.hideInspector())
+  }
+  assert.equal(nativeInspectorVisible, false)
+  reactRenderer.flushSyncFromReconciler(() => {
+    confirmSplit.showInspector()
+    confirmNavigation.goBack()
+  })
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  reactRenderer.flushSyncWork()
+  const backOnEdit = batchedRef.getCurrentRoute()
+  assert.equal(backOnEdit.name, 'Edit')
+  assert.equal(nativeInspectorVisible, false)
+  console.log('Inspector on source:', sourceHasInspector, 'visible on Edit after showInspector() and goBack():', nativeInspectorVisible)
+}

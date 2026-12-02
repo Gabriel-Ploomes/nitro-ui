@@ -3,7 +3,7 @@ import { NavigationContainer, createSplitNavigator, useNavigation, useSplitView,
 import { TapGestureRecognizer, View } from 'nitro-ui-renderer'
 import { Text } from './Text'
 
-type Routes = { Sidebar: undefined; Document: undefined; Edit: undefined; ConfirmDiscard: undefined }
+type Routes = { Sidebar: undefined; Document: undefined; Edit: undefined; ConfirmDiscard: undefined; ConfirmWithInspector: undefined }
 const Split = createSplitNavigator<Routes>()
 
 function Screen({ route }: { route: { name: string } }) {
@@ -29,7 +29,7 @@ function EditScreen() {
   )
 }
 
-function ConfirmScreen() {
+function ConfirmScreen({ route }: { route: { name: string } }) {
   const { showInspector } = useSplitView()
   const navigation = useNavigation<SplitNavigationProp<Routes>>()
   function finish() {
@@ -38,7 +38,10 @@ function ConfirmScreen() {
   }
   return (
     <View layout={{ flex: 1 }}>
-      <Text>BODY - ConfirmDiscard</Text>
+      <Text>{'BODY - ' + route.name}</Text>
+      {route.name === 'ConfirmDiscard' && (
+        <Action label="Use confirmation with an inspector" onTap={() => navigation.replace('ConfirmWithInspector')} />
+      )}
       <Action label="Request inspector and go back" onTap={finish} />
     </View>
   )
@@ -75,6 +78,11 @@ export function App({ onReady }: { onReady: () => void }) {
           })}
         />
         <Split.Screen name="ConfirmDiscard" component={ConfirmScreen} />
+        <Split.Screen
+          name="ConfirmWithInspector"
+          component={ConfirmScreen}
+          options={{ inspector: <Text>Confirmation inspector body</Text>, inspectorTitle: 'Confirmation details' }}
+        />
       </Split.Navigator>
     </NavigationContainer>
   )

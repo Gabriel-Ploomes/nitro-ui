@@ -51,5 +51,7 @@ const [a, b] = twoHomes.routes
 const reset = { type: 'RESET', payload: { index: 1, routes: [b, a] } }
 const afterReset = router.getStateForAction(twoHomes, reset, multipleHomes)
 const resetIds = afterReset.routes.map((route) => route.params.id)
-assert.deepEqual(resetIds, ['A'])
+assert.deepEqual(resetIds, ['B', 'A'])
+assert.equal(afterReset.routes[0].key, b.key)
+assert.equal(afterReset.routes[1].key, a.key)
 console.log('Resetting to [B, A] with both existing route keys leaves', resetIds)
