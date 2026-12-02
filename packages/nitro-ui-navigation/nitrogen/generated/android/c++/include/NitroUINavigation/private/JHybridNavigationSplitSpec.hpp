@@ -106,6 +106,7 @@ namespace margelo::nitro::navigation {
     void removeFromParent();
     jni::local_ref<JListenerSubscription> addOnCollapsedChangedListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_bool::JavaPart>>& listener);
     jni::local_ref<JListenerSubscription> addOnPopListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>>& listener);
+    void restoreScreens();
     jni::local_ref<JListenerSubscription> addOnDisplayModeChangedListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_SplitDisplayMode::JavaPart>>& listener);
     void showSidebar();
     void hideSidebar();

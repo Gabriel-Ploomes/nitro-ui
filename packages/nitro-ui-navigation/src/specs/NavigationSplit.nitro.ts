@@ -47,6 +47,8 @@ export declare class NavigationSplit extends View {
   addOnCollapsedChangedListener(listener: (isCollapsed: boolean) => void): ListenerSubscription
   /** Observes the number of screens removed by a completed native back action. */
   addOnPopListener(listener: (count: number) => void): ListenerSubscription
+  /** Shows the screens a native back action removed again, for when React keeps them. */
+  restoreScreens(): void
   /** Keeps every route on one stack even when the columns fit. */
   prefersCollapsed: boolean
   /** How the sidebar and detail are arranged when both fit. */

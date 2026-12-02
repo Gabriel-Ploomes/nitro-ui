@@ -146,6 +146,13 @@ namespace margelo::nitro::navigation {
     return std::move(__result.value());
   }
 
+  void HybridNavigationSplitSpecSwift::restoreScreens() {
+    auto __result = _swiftPart.restoreScreens();
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   ::NitroUINavigation::ListenerSubscription HybridNavigationSplitSpecSwift::addOnDisplayModeChangedListener(const Callback<void(::NitroUINavigation::SplitDisplayMode)>& listener) {
     auto __result = ([&](const void* listener) {
       return receiveSwiftResult<::NitroUINavigation::ListenerSubscription>([&](const void* __onResult) {
@@ -212,6 +219,7 @@ namespace margelo::nitro::navigation {
       clazz.registerHybridMethod("removeFromParent", &HybridNavigationSplitSpecSwift::removeFromParent);
       clazz.registerHybridMethod("addOnCollapsedChangedListener", &HybridNavigationSplitSpecSwift::addOnCollapsedChangedListener);
       clazz.registerHybridMethod("addOnPopListener", &HybridNavigationSplitSpecSwift::addOnPopListener);
+      clazz.registerHybridMethod("restoreScreens", &HybridNavigationSplitSpecSwift::restoreScreens);
       clazz.registerHybridMethod("addOnDisplayModeChangedListener", &HybridNavigationSplitSpecSwift::addOnDisplayModeChangedListener);
       clazz.registerHybridMethod("showSidebar", &HybridNavigationSplitSpecSwift::showSidebar);
       clazz.registerHybridMethod("hideSidebar", &HybridNavigationSplitSpecSwift::hideSidebar);

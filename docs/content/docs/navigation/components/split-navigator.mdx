@@ -18,7 +18,7 @@ Given a `Split` with `Notes` and `Note` routes, `Notes` becomes the sidebar.
 </Split.Navigator>
 ```
 
-From the sidebar, `navigation.showDetail('Note', { title: title })` opens a note beside it and closes the one opened before. `navigation.push` adds a screen above the open note, and a completed native back action pops it. Folding, rotating or resizing the window rearranges the same routes, so each screen keeps its state. [Split.Screen](/docs/navigation/components/split-screen) · [Navigation](/docs/navigation)
+From the sidebar, `navigation.showDetail('Note', { title: title })` opens a note beside it and closes the one opened before. `navigation.push` adds a screen above the open note, and a completed native back action pops it. A screen that prevents its removal in `beforeRemove` shows again after that back action. Folding, rotating or resizing the window rearranges the same routes, so each screen keeps its state. [Split.Screen](/docs/navigation/components/split-screen) · [Navigation](/docs/navigation)
 
 ## When the sidebar and detail fit
 
