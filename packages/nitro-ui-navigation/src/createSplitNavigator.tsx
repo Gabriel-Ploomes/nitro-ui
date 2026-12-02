@@ -95,7 +95,7 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   const focused = state.routes[state.index]
   const focusedDescriptor = focused === undefined ? undefined : descriptors[focused.key]
   const inspector = focusedDescriptor?.options.inspector
-  const hasInspector = inspector !== undefined && inspector !== null
+  const hasInspector = inspector !== undefined && inspector !== null && typeof inspector !== 'boolean'
   const isInspectorVisible = showsInspector && hasInspector
   const showSidebar = useCallback(() => split.showSidebar(), [split])
   const hideSidebar = useCallback(() => split.hideSidebar(), [split])

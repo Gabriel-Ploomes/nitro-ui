@@ -54,16 +54,19 @@ export function SplitRouter(options: StackRouterOptions): Router<StackNavigation
   // That screen then opens from the sidebar: the one the state had, or a new one.
   const withSidebar = (state: StackNavigationState<ParamListBase>, config: RouterConfigOptions, previous?: SplitRoute) => {
     const first = state.routes[0]
-    if (first === undefined || first.name === config.routeNames[0]) {
+    if (first === undefined || first.key === previous?.key) {
       return state
     }
-    // The sidebar's own route can be further up, after navigating to it by its id. When the screens change order, an open route of the new sidebar's name is. The routes then start from it.
-    const moved = state.routes.findIndex((route) => route.key === previous?.key)
-    let position: number
-    if (moved > 0) {
-      position = moved
-    } else {
+    // Navigating by ID can move the sidebar past another instance with the same name.
+    let position = -1
+    if (previous !== undefined) {
+      position = state.routes.findIndex((route) => route.key === previous.key)
+    }
+    if (position === -1) {
       position = state.routes.findIndex((route) => route.name === config.routeNames[0])
+    }
+    if (position === 0) {
+      return state
     }
     if (position > 0) {
       const routes = state.routes.slice(position)
@@ -104,6 +107,10 @@ export function SplitRouter(options: StackRouterOptions): Router<StackNavigation
         const next = stack.getStateForAction(state, action, configOptions)
         // A stale state gets its sidebar when it is rehydrated.
         if (next === null || next.stale !== false) {
+          return next
+        }
+        // A reset can explicitly put a different instance of the sidebar first.
+        if (action.type === 'RESET' && next.routes[0]?.name === configOptions.routeNames[0]) {
           return next
         }
         return withSidebar(next, configOptions, state.routes[0])
