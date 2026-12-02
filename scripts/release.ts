@@ -6,7 +6,7 @@ import { nativePackages } from '../packages/nitro-ui-cli/src/nativePackages'
 import { run } from '../packages/nitro-ui-cli/src/run'
 import { checkGitHubRelease, checkReleaseSource, publishGitHubRelease, releaseNotes } from './releaseGitHub'
 import { compilerVersion, hostCompilers } from './hermesCompilers'
-import { archiveIntegrity, publishedIntegrity } from './releaseRegistry'
+import { archiveIntegrity, packageOwners, publishedIntegrity } from './releaseRegistry'
 
 const manifestSchema = z.object({
   name: z.string(),
@@ -211,9 +211,14 @@ console.log(`Packed ${archives.length} packages in ${outputDirectory}`)
 if (values.publish) {
   const identity = Bun.spawn(['npm', 'whoami'], { cwd: root, stdout: 'pipe', stderr: 'inherit' })
   const response = new Response(identity.stdout)
-  const username = await response.text()
+  const output = await response.text()
   const status = await identity.exited
-  if (status !== 0 || username.trim() !== 'hannojg') throw new Error('Sign in to npm as hannojg before publishing.')
+  const username = output.trim()
+  if (status !== 0 || username === '') throw new Error('Sign in to npm before publishing.')
+  for (const name of [macCompilers, ...archives.map((item) => item.name)]) {
+    const owners = await packageOwners(name)
+    if (owners !== undefined && owners.includes(username) === false) throw new Error(`Ask an owner of ${name} to run npm owner add ${username} ${name} before publishing.`)
+  }
   if (process.platform !== 'darwin' || process.arch !== 'arm64') throw new Error('Publish the SDK from an Apple Silicon Mac.')
   const linux = await publishedIntegrity(linuxCompilers, hostVersion)
   if (linux === undefined) throw new Error(`Approve the Linux CI stage for ${linuxCompilers}@${hostVersion} with 2FA on npm before releasing the SDK.`)

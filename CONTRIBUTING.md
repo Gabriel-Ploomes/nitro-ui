@@ -81,7 +81,7 @@ git fetch origin --tags
 bun run release --notes
 ```
 
-Publish from a clean checkout of the landed release commit, logged in to npm as `hannojg` and to the GitHub CLI with release access:
+Publish from a clean checkout of the landed release commit, logged in to npm as an owner of every SDK package and to the GitHub CLI with release access:
 
 ```sh
 bun run release --publish
