@@ -3,9 +3,11 @@ title: KeyboardAvoidingView
 description: Keep inputs and bottom actions above the software keyboard.
 ---
 
-`KeyboardAvoidingView` adjusts the space available to its children as a docked keyboard opens, closes, or changes height on iOS and Android. It uses the container's position on the screen to determine how much space the keyboard covers. When the keyboard is hidden, the content ends at the container's bottom safe area.
+`KeyboardAvoidingView` adjusts the space available to its children as a docked keyboard opens, closes, or changes height on iOS and Android. It uses the animated [`useKeyboardInset`](/docs/keyboard/use-keyboard-inset) value and the container's position on the screen to determine how much space the keyboard covers. When the keyboard is hidden, the content ends at the container's bottom safe area.
 
 The container defaults to `flex: 1`. Use `layout` to position and size it, and `contentLayout` to arrange its children and add padding. Use `useSafeAreaInsets()` for top and side padding where your screen needs it.
+
+For edge-to-edge apps on Android 11 and later, use `adjustNothing` in the hosting activity to keep the window bounds stable while the component follows the IME insets. Keep `adjustResize` on older versions for AndroidX inset compatibility. [Android keyboard layout](https://developer.android.com/develop/ui/views/layout/sw-keyboard)
 
 ```tsx
 import { useMemo } from 'react'

@@ -34,9 +34,14 @@ final class KeyboardInsets: NSObject {
   }
 
   var inset: Double {
+    return listeners.isEmpty ? measureInset() : lastInset
+  }
+
+  private func measureInset(usePresentation: Bool = false) -> Double {
     guard let root, root.window != nil else { return 0 }
     let top: CGFloat
-    if displayLink != nil, let layer = marker.layer.presentation() {
+    if usePresentation {
+      guard let layer = marker.layer.presentation() else { return lastInset }
       top = layer.position.y
     } else {
       let frame = root.keyboardLayoutGuide.layoutFrame
@@ -63,7 +68,7 @@ final class KeyboardInsets: NSObject {
       let notifications = NotificationCenter.default
       notifications.addObserver(self, selector: #selector(startTracking), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
       notifications.addObserver(self, selector: #selector(endTracking), name: UIResponder.keyboardDidChangeFrameNotification, object: nil)
-      lastInset = inset
+      lastInset = measureInset()
     }
     let id = UUID()
     listeners[id] = listener
@@ -92,12 +97,17 @@ final class KeyboardInsets: NSObject {
   @objc private func endTracking() {
     displayLink?.invalidate()
     displayLink = nil
-    emit()
+    emit(measureInset())
   }
 
-  @objc func emit() {
+  func emit() {
     guard !listeners.isEmpty else { return }
-    let next = inset
+    // The guide's model frame can reach the destination before UIKit starts animating.
+    emit(measureInset(usePresentation: true))
+  }
+
+  private func emit(_ next: Double) {
+    guard !listeners.isEmpty else { return }
     guard next != lastInset else { return }
     lastInset = next
     let current = Array(listeners.values)

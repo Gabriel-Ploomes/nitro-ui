@@ -1,6 +1,8 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react'
 import { RendererContext } from '../contexts/RendererContext'
+import { useKeyboardInset } from '../hooks/useKeyboardInset'
 import { useRootContext } from '../hooks/useRootContext'
+import { useSafeAreaInsets } from '../hooks/useSafeAreaInsets'
 import type { LayoutStyleProps } from '../types/LayoutStyleProps'
 import { View, type ViewProps, type ViewRef } from './View'
 
@@ -13,37 +15,33 @@ export interface KeyboardAvoidingViewProps extends ViewProps {
 export function KeyboardAvoidingView({ children, layout, contentLayout, ...props }: KeyboardAvoidingViewProps) {
   const controller = useRootContext()
   const renderer = useContext(RendererContext)
+  const keyboardInset = useKeyboardInset()
+  const { bottom: safeAreaBottom } = useSafeAreaInsets()
   const ref = useRef<ViewRef>(null)
-  const [bottomInset, setBottomInset] = useState(0)
+  const [bounds, setBounds] = useState({ height: 0, bottomGap: 0 })
 
   useLayoutEffect(() => {
     const view = ref.current
     if (view === null || renderer === undefined) return
 
     const root = controller.view
-    let previousInset: number | undefined
-    const updateInset = () => {
+    let previous: typeof bounds | undefined
+    const updateBounds = () => {
       const { height } = view.getFrame()
       const rootFrame = root.getFrameInWindow()
       const frame = view.getFrameInWindow()
-      const safeBottom = rootFrame.y + rootFrame.height - root.safeAreaInsets.bottom
-      const visibleBottom = safeBottom - controller.keyboardInset
-      const next = Math.min(height, Math.max(0, frame.y + frame.height - visibleBottom))
-      if (next === previousInset) return
-      previousInset = next
-      setBottomInset(next)
+      const bottomGap = rootFrame.y + rootFrame.height - (frame.y + frame.height)
+      if (previous?.height === height && previous.bottomGap === bottomGap) return
+      previous = { height: height, bottomGap: bottomGap }
+      setBounds(previous)
     }
 
-    const keyboard = controller.addOnKeyboardInsetChangedListener(updateInset)
-    const safeArea = controller.addOnSafeAreaInsetsChangedListener(updateInset)
-    const removeLayoutListener = renderer.addLayoutListener(updateInset)
-    updateInset()
-    return () => {
-      removeLayoutListener()
-      keyboard.remove()
-      safeArea.remove()
-    }
+    const removeLayoutListener = renderer.addLayoutListener(updateBounds)
+    updateBounds()
+    return removeLayoutListener
   }, [controller, renderer])
+
+  const bottomInset = Math.min(bounds.height, Math.max(0, safeAreaBottom + keyboardInset - bounds.bottomGap))
 
   return (
     <View {...props} ref={ref} layout={{ flex: 1, ...layout }}>
