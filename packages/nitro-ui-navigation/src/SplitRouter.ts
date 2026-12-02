@@ -53,18 +53,18 @@ export function SplitRouter(options: StackRouterOptions): Router<StackNavigation
   // An initial route, a link, a parent navigator or an action on the sidebar itself can leave the state starting on another screen.
   // That screen then opens from the sidebar: the one the state had, or a new one.
   const withSidebar = (state: StackNavigationState<ParamListBase>, config: RouterConfigOptions, previous?: SplitRoute) => {
+    // The sidebar's own route can be further up, after navigating to it by its id, also past another route of its name. The routes then start from it.
+    const moved = state.routes.findIndex((route) => route.key === previous?.key)
+    if (moved > 0) {
+      const routes = state.routes.slice(moved)
+      return { ...state, index: routes.length - 1, routes: routes }
+    }
     const first = state.routes[0]
     if (first === undefined || first.name === config.routeNames[0]) {
       return state
     }
-    // The sidebar's own route can be further up, after navigating to it by its id. When the screens change order, an open route of the new sidebar's name is. The routes then start from it.
-    const moved = state.routes.findIndex((route) => route.key === previous?.key)
-    let position: number
-    if (moved > 0) {
-      position = moved
-    } else {
-      position = state.routes.findIndex((route) => route.name === config.routeNames[0])
-    }
+    // When the screens change order, an open route of the new sidebar's name is. The routes then start from it.
+    const position = state.routes.findIndex((route) => route.name === config.routeNames[0])
     if (position > 0) {
       const routes = state.routes.slice(position)
       return { ...state, index: routes.length - 1, routes: routes }
