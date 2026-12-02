@@ -12,6 +12,7 @@
 // instead. Must precede every -Swift.h include.
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdollar-in-identifier-extension"
+#pragma redefine_extname $sSo7margeloO5nitroO00149Callback__cxxLRef__cxxConstNitroUINavigationAndroidBackTransitionInputNitroUINavigationAndroidBackTransitionFrame_kbBFCcaIHfaEpubGFaGcCbxIjlakABaadAcVMa _nitro_NitroUINavigation_metadata_Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput
 #pragma redefine_extname $sSo7margeloO5nitroO0031CallbackVoid_dCJJcaCjargEexqtbgVMa _nitro_NitroUINavigation_metadata_Callback_void
 #pragma clang diagnostic pop
 // Private C++ implementation includes. Never import this umbrella from Swift.
@@ -50,6 +51,10 @@
 #include <NitroUINavigation/private/HybridNavigationScreenSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/HybridViewControllerSpec_cxx-Swift.hpp>
 #include <NitroUINavigation/private/ScreenPresentation-Swift.hpp>
+#include <NitroUINavigation/private/AndroidBackTransitionStyle-Swift.hpp>
+#include <NitroUINavigation/private/AndroidBackTransitionFrame-Swift.hpp>
+#include <NitroUINavigation/private/AndroidBackSwipeEdge-Swift.hpp>
+#include <NitroUINavigation/private/AndroidBackTransitionInput-Swift.hpp>
 #include <NitroModules/NitroModules-Swift-Cxx-Umbrella.hpp>
 #include <NitroModules/JSIConverter+SwiftString.hpp>
 #include <NitroUIRenderer/private/HybridImageSpec_cxx-Swift.hpp>

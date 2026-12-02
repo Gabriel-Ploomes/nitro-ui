@@ -13,6 +13,11 @@ target_include_directories(NitroUINavigation PRIVATE
 )
 target_sources(NitroUINavigation PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/NitroUINavigationOnLoad.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackSwipeEdge.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionFrame.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionInput.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAndroidBackTransitionStyle.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_AndroidBackTransitionFrame_AndroidBackTransitionInput.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SplitDisplayMode.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"

@@ -22,6 +22,11 @@ final class HybridNavigationScreen: HybridNavigationScreenSpec {
     set {}
   }
 
+  var androidBackTransition: (any Callback<AndroidBackTransitionInput, AndroidBackTransitionFrame>)? {
+    get { nil }
+    set {}
+  }
+
   var headerShown = true {
     didSet {
       let controller = viewController.viewController

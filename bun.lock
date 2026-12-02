@@ -72,6 +72,12 @@
       },
       "devDependencies": {
         "@types/bun": "^1.4.2",
+        "@types/react": "19.3.0",
+        "nitro-ui-core": "workspace:*",
+        "nitro-ui-glass": "workspace:*",
+        "nitro-ui-navigation": "workspace:*",
+        "nitro-ui-renderer": "workspace:*",
+        "react": "19.3.0",
       },
     },
     "packages/nitro-ui-cli": {
@@ -174,6 +180,7 @@
       "optionalDependencies": {
         "nitro-hermes-darwin-arm64": "workspace:*",
         "nitro-hermes-linux-x64": "workspace:*",
+        "nitro-hermes-windows64": "workspace:*",
       },
     },
     "packages/nitro-hermes/compilers/darwin-arm64": {
@@ -182,6 +189,10 @@
     },
     "packages/nitro-hermes/compilers/linux-x64": {
       "name": "nitro-hermes-linux-x64",
+      "version": "0.0.0",
+    },
+    "packages/nitro-hermes/compilers/win32-x64": {
+      "name": "nitro-hermes-windows64",
       "version": "0.0.0",
     },
     "packages/nitro-ui-layout": {
@@ -598,6 +609,8 @@
     "nitro-hermes-darwin-arm64": ["nitro-hermes-darwin-arm64@workspace:packages/nitro-hermes/compilers/darwin-arm64"],
 
     "nitro-hermes-linux-x64": ["nitro-hermes-linux-x64@workspace:packages/nitro-hermes/compilers/linux-x64"],
+
+    "nitro-hermes-windows64": ["nitro-hermes-windows64@workspace:packages/nitro-hermes/compilers/win32-x64"],
 
     "nitro-ui-layout": ["nitro-ui-layout@workspace:packages/nitro-ui-layout"],
 

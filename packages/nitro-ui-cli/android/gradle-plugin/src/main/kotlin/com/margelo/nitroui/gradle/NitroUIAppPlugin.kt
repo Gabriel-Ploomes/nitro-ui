@@ -92,9 +92,7 @@ class NitroUIAppPlugin : Plugin<Project> {
         task.imageDirectory.set(imagesDirectory)
         if (production) {
           task.frameworkSource.set(frameworkSource)
-          val hermesc = File(config.hermesBinDirectory, "hermesc")
-          val shermes = File(config.hermesBinDirectory, "shermes")
-          task.inputs.files(hermesc, shermes)
+          task.inputs.files(File(config.hermescPath), File(config.shermesPath))
         }
         task.workingDir(applicationRoot)
         task.executable(config.bun)
@@ -161,7 +159,8 @@ private data class AppConfiguration(
   val cliDirectory: String,
   val bundlerDirectory: String,
   val bun: String,
-  val hermesBinDirectory: String,
+  val hermescPath: String,
+  val shermesPath: String,
   val packages: Map<String, String>,
   val modules: List<AppModule>,
 )

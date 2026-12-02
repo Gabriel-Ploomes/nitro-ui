@@ -8,11 +8,17 @@
 #include <NitroUIRendererAppleCxx/NitroUIRendererAppleCxx.h>
 #include <NitroUINavigation/private/HybridNavigationScreenSpecSwift.hpp>
 #include <NitroModules/Callback.hpp>
+#include <NitroModules/JSIConverter+SwiftOptional.hpp>
+
+#include <NitroUINavigation/private/AndroidBackTransitionStyle-Swift.hpp>
+#include <NitroUINavigation/private/AndroidBackTransitionFrame-Swift.hpp>
+#include <NitroModules/Promise.hpp>
+#include <NitroUINavigation/private/AndroidBackSwipeEdge-Swift.hpp>
+#include <NitroUINavigation/private/AndroidBackTransitionInput-Swift.hpp>
+#include <NitroModules/SwiftResult.hpp>
 #include <NitroUINavigation/private/HybridNavigationSharedElementSpecSwift.hpp>
 #include <NitroUINavigation/private/HybridNavigationSplitSpecSwift.hpp>
-
 #include <NitroUINavigation/private/SplitDisplayMode-Swift.hpp>
-#include <NitroModules/SwiftResult.hpp>
 #include <NitroUINavigation/private/HybridNavigationStackSpecSwift.hpp>
 #include <NitroUINavigation/private/HybridNavigationTabsSpecSwift.hpp>
 
@@ -78,6 +84,55 @@ namespace margelo::nitro::navigation::swift_bridge {
       if (__result.hasError()) [[unlikely]] {
         std::rethrow_exception(__result.error());
       }
+    });
+  }
+
+  Promise___NitroUINavigation__AndroidBackTransitionFrame create_Promise___NitroUINavigation__AndroidBackTransitionFrame() { return Promise___NitroUINavigation__AndroidBackTransitionFrame::pending(); }
+
+  void reject_Promise___NitroUINavigation__AndroidBackTransitionFrame(const Promise___NitroUINavigation__AndroidBackTransitionFrame& promise, std::exception_ptr error) { promise.reject(std::move(error)); }
+
+  void listenRejected_Promise___NitroUINavigation__AndroidBackTransitionFrame(const Promise___NitroUINavigation__AndroidBackTransitionFrame& promise, std::function<void(const std::exception_ptr&)> listener) { promise.addOnRejectedListener(std::move(listener)); }
+
+  void resolve_Promise___NitroUINavigation__AndroidBackTransitionFrame(const Promise___NitroUINavigation__AndroidBackTransitionFrame& promise, const void* NON_NULL value) {
+    promise.resolve(NitroModules::copySwiftValue<::NitroUINavigation::AndroidBackTransitionFrame>(value));
+  }
+
+  void listen_Promise___NitroUINavigation__AndroidBackTransitionFrame(const Promise___NitroUINavigation__AndroidBackTransitionFrame& promise, std::function<void(const void* NON_NULL)> listener) {
+    promise.addOnResolvedListener([listener = std::move(listener)](const ::NitroUINavigation::AndroidBackTransitionFrame& value) {
+      NitroModules::withSwiftValue(value, [&](const void* pointer) {
+        listener(pointer);
+      });
+    });
+  }
+
+  Result<void, margelo::nitro::navigation::swift_bridge::ResultTag> callSync_Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput(const Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput& callback, const void* NON_NULL param0, void* NON_NULL __outResult) noexcept {
+    try {
+      NitroModules::initializeSwiftValue(__outResult, callback.callSync(NitroModules::copySwiftValue<::NitroUINavigation::AndroidBackTransitionInput>(param0)));
+      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<::NitroUINavigation::AndroidBackTransitionFrame> callAsync_Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput(const Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModules::copySwiftValue<::NitroUINavigation::AndroidBackTransitionInput>(param0));
+  }
+
+  void callAndForget_Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput(const Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModules::copySwiftValue<::NitroUINavigation::AndroidBackTransitionInput>(param0));
+  }
+
+  Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput create_Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput(std::function<Result<void, margelo::nitro::navigation::swift_bridge::ResultTag>(const void* NON_NULL param0, void* NON_NULL __outResult)> closure) {
+    return Callback___NitroUINavigation__AndroidBackTransitionFrame___NitroUINavigation__AndroidBackTransitionInput::make([closure = std::move(closure)](const ::NitroUINavigation::AndroidBackTransitionInput& param0) -> ::NitroUINavigation::AndroidBackTransitionFrame {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return withSwiftResult<::NitroUINavigation::AndroidBackTransitionFrame>([&](void* __outResult) {
+          return closure(param0, __outResult);
+        });
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+      return std::move(__result.value());
     });
   }
 

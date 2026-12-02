@@ -17,7 +17,9 @@ Install prepares native sources from the pinned `nitro-core` npm package and bui
 
 `packages/nitro-core/native` links to the installed dependency and is ignored by Git. The local `Package.swift` supplies this host's build settings.
 
-`workspaces.catalog` in the root `package.json` pins `nitro-core` and `nitrogen`. Keep both on the same exact upstream release. After an upgrade, run `bun install` and `bun run specs`. `bun run typecheck` checks the libraries and the example.
+`workspaces.catalog` in the root `package.json` pins `nitro-core` and `nitrogen`. Keep both on the same exact upstream release. After an upgrade, run `bun install` and `bun run specs`.
+
+Run `bun run typecheck` from the root to check the packages, example app, starter template, tests, and repository scripts. For type checking alone, `bun install --frozen-lockfile --ignore-scripts` installs the dependencies without building native code.
 
 ## Android example
 
@@ -40,6 +42,8 @@ bun install
 bun run dev
 ```
 
+Run `bun run typecheck` in `docs/` to generate route types and check the site. Installing its icon packages requires `NUCLEO_LICENSE_KEY`. CI skips the docs check on fork and Dependabot pull requests because they cannot access the repository secret.
+
 ## Apps and the CLI
 
 The starter imports components and `registerApp` from `nitro-ui-renderer`, and generates `ios/` and `android/` projects that the app owns from then on. `nitro-ui-cli` turns installed packages and local `Modules/` into source links and build metadata under `.nitro/`. Apps upgrade with `bun add nitro-ui-cli@latest nitro-ui-renderer@latest` ([CLI guide](packages/nitro-ui-cli/README.md)).
@@ -48,9 +52,7 @@ Release builds compile React and the renderer to native code with Static Hermes.
 
 ## Sharing files between CI jobs
 
-The Hetzner x64 runners share builds, logs and other files through a private S3-compatible bucket on the Coolify management server. Both runners have the AWS CLI. Use the repository variables `CI_S3_ENDPOINT_URL` and `CI_S3_BUCKET`, the region `garage`, and the secrets `CI_S3_ACCESS_KEY_ID` and `CI_S3_SECRET_ACCESS_KEY`. The endpoint is local to each runner and reaches the storage server over SSH.
-
-Put short-lived files under `runs/<run-id>/<run-attempt>/<artifact-name>/`. Objects under `runs/` expire after a day. Pass the upload URI to downstream jobs as a job output, so a retried consumer reads from the producer run that succeeded. The [example app workflow](.github/workflows/app.yml) does this.
+When a change needs Android functional tests, the example app workflow uploads the debug APK and its metadata as a GitHub Actions artifact for one day. The ADC job downloads it by ID, so retrying the tests uses the APK from the successful build. Fork pull requests and Dependabot runs skip ADC because it requires the `ADC_API_KEY` secret.
 
 ## Releases
 
@@ -60,11 +62,11 @@ If an SDK change means existing apps have to edit their native projects, bump th
 
 ### Hermes compilers
 
-The host compilers ship as `nitro-hermes-linux-x64` and `nitro-hermes-darwin-arm64`. Their versions come from the Hermes submodule commit and the compiler build recipe. The SDK lists both as optional dependencies, so the package manager installs the one for the build machine.
+The host compilers ship as `nitro-hermes-linux-x64`, `nitro-hermes-windows64` and `nitro-hermes-darwin-arm64`. Their versions come from the Hermes submodule commit and the compiler build recipe. The SDK lists all three as optional dependencies, so the package manager installs the one for the build machine.
 
-When a Hermes update lands on `main`, the Linux Hermes compilers workflow builds the Linux package on the CX23 and submits it with `npm stage publish`. The stage-only `HERMES_LINUX_NPM_TOKEN` only works from the runner's IPv4 address, so give a runner the `hermes-npm-stage` label only once its outbound IPv4 is on that token's allowlist. Android builds use their own runner label. Retries skip versions that are already staged or published. A maintainer then checks the exact version in npm's Staged Packages tab and approves it with 2FA ([npm staged publishing](https://docs.npmjs.com/staged-publishing/)).
+When a Hermes update lands on `main`, the Linux and Windows Hermes compilers workflows build their packages on GitHub-hosted runners and submit them with `npm stage publish`. They authenticate with npm trusted publishing (OIDC), so there is no npm token in the repository. Each package's settings on npmjs.com name its workflow as a trusted publisher: `margelo/nitro-ui` with `hermes-linux.yml` for `nitro-hermes-linux-x64`, and with `hermes-windows.yml` for `nitro-hermes-windows64` ([trusted publishing](https://docs.npmjs.com/trusted-publishers)). Retries skip versions that are already published. Trusted publishing can't list staged versions, so a retry for a version that is still waiting fails and asks for its approval. A maintainer checks the exact version in npm's Staged Packages tab and approves it with 2FA ([npm staged publishing](https://docs.npmjs.com/staged-publishing/)).
 
-On an Apple Silicon Mac, `bun run release --publish` checks that the approved Linux version is publicly installable, publishes the matching Mac package if needed, and then publishes the SDK. Ordinary SDK releases reuse the existing compiler versions.
+On an Apple Silicon Mac, `bun run release --publish` checks that the approved Linux and Windows versions are publicly installable, publishes the matching Mac package if needed, and then publishes the SDK. Ordinary SDK releases reuse the existing compiler versions.
 
 ### Cutting a release
 
