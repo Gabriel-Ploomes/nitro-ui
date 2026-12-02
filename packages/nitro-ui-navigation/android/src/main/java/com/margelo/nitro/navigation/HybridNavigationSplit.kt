@@ -293,7 +293,8 @@ private constructor(
     show(sidebar.view, showsSidebar, fades)
     show(detail.view, !collapsed || hasDetails, fades)
     show(inspector.view, showsInspector, false)
-    sidebar.stack.isCovered = !showsSidebar
+    // Beside the screens opened from it, the sidebar leaves Back to them, like a screen under them.
+    sidebar.stack.isCovered = hasDetails || !showsSidebar
     // Alone, the sidebar fills the split like the details do.
     resize(sidebar.view, if (collapsed) 0 else (sidebarWidth * density).roundToInt(), if (collapsed) 1f else 0f)
     resize(inspector.view, (inspectorWidth * density).roundToInt(), 0f)

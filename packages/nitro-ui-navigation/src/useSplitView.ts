@@ -16,7 +16,7 @@ export interface SplitView {
   hideSidebar: () => void
   /** Whether the focused screen's inspector shows. It is `false` while that screen has none. */
   isInspectorVisible: boolean
-  /** Shows the focused screen's inspector. It stays shown for the screens focused after it, until it is hidden. */
+  /** Shows the focused screen's inspector. It stays shown for the screens focused after it, until it is hidden. While the focused screen has no inspector, it does nothing. */
   showInspector: () => void
   /** Hides the inspector. */
   hideInspector: () => void

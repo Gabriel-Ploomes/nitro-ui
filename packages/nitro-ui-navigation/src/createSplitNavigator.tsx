@@ -7,7 +7,7 @@ import {
   type TypedNavigator,
 } from '@react-navigation/core'
 import { StackActions, type StackActionHelpers, type StackNavigationState, type StackRouterOptions } from '@react-navigation/routers'
-import { useCallback, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useRootContext } from 'nitro-ui-renderer'
 import { NativeSplitHost } from './NativeSplitHost'
 import { StackScreen } from './StackScreen'
@@ -64,6 +64,10 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
 
   useLayoutEffect(() => {
     split.attachTo(parent)
+    return () => { split.removeFromParent() }
+  }, [split, parent])
+
+  useLayoutEffect(() => {
     const subscription = split.addOnPopListener((count) => {
       const popped = navigation.getState().routes.slice(-count)
       const action = StackActions.pop(count)
@@ -75,11 +79,8 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
         split.restoreScreens()
       }
     })
-    return () => {
-      subscription.remove()
-      split.removeFromParent()
-    }
-  }, [split, parent, navigation, state.key])
+    return () => { subscription.remove() }
+  }, [split, navigation, state.key])
 
   useLayoutEffect(() => {
     if (onDisplayModeChange === undefined) return
@@ -95,8 +96,20 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   const focused = state.routes[state.index]
   const focusedDescriptor = focused === undefined ? undefined : descriptors[focused.key]
   const inspector = focusedDescriptor?.options.inspector
-  const hasInspector = inspector !== undefined && inspector !== null
+  // React renders nothing for these, and `enabled && <Pane />` gives one of them while `enabled` is false.
+  const hasInspector = inspector !== undefined && inspector !== null && typeof inspector !== 'boolean' && inspector !== ''
   const isInspectorVisible = showsInspector && hasInspector
+  // Asked for while the focused screen has none, the inspector stays hidden, and doesn't show for a screen focused later either.
+  const hasShownInspector = useRef(false)
+  useLayoutEffect(() => {
+    if (!showsInspector) {
+      hasShownInspector.current = false
+    } else if (hasInspector) {
+      hasShownInspector.current = true
+    } else if (!hasShownInspector.current) {
+      setShowsInspector(false)
+    }
+  }, [showsInspector, hasInspector])
   const showSidebar = useCallback(() => split.showSidebar(), [split])
   const hideSidebar = useCallback(() => split.hideSidebar(), [split])
   const showInspector = useCallback(() => setShowsInspector(true), [])

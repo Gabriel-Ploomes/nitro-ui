@@ -24,7 +24,7 @@ const navigation = useNavigation<SplitNavigationProp<Routes>>()
 navigation.showDetail('Note', { title: 'River walk' })
 ```
 
-`showDetail` shows the screen beside the sidebar and closes the screens opened from the sidebar before. `push` keeps them and adds the screen on top. On one stack, both push the screen above the sidebar. [Split.Navigator](/docs/navigation/components/split-navigator)
+`showDetail` shows the screen beside the sidebar and closes the screens opened from the sidebar before. A screen with `getId` that is already open for the same id stays open, as with `push`. `push` keeps the other screens and adds the screen on top. On one stack, both push the screen above the sidebar. [Split.Navigator](/docs/navigation/components/split-navigator)
 
 ## Props
 

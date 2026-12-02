@@ -29,6 +29,8 @@ private constructor(
   override val nativeState: ViewState,
 ) : HybridNavigationStackSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
   private var boundFragment: NitroFragment? = null
+  // A fragment that is removed and added again has a new Lifecycle, which is the one to follow.
+  private var boundLifecycle: Lifecycle? = null
   private var parentController: HybridViewController? = null
   private val screens = mutableListOf<HybridNavigationScreen>()
   private val presentedModals = mutableListOf<ModalSheet>()
@@ -57,7 +59,7 @@ private constructor(
       updateHeader()
     }
 
-  // A split's sidebar can be off screen: under the screens opened from it in one column, or hidden beside them.
+  // A split's sidebar can be under the screens opened from it in one column, hidden beside them, or shown beside them while one of them has the focus.
   // Its screen then waits like one under another screen, so no navigator inside it takes Back.
   internal var isCovered = false
     set(value) {
@@ -120,6 +122,17 @@ private constructor(
       insets
     }
     toolbar.setNavigationOnClickListener { popTopScreen() }
+    // A split moves a screen to another of its stacks by removing its fragment and adding it again. A stack inside that screen then starts over with it.
+    container.addOnAttachStateChangeListener(
+      object : View.OnAttachStateChangeListener {
+        override fun onViewAttachedToWindow(view: View) {
+          val fragment = parentController?.fragment ?: return
+          if (fragment.lifecycle !== boundLifecycle) bindActivity()
+        }
+
+        override fun onViewDetachedFromWindow(view: View) = Unit
+      }
+    )
   }
 
   override fun attachTo(parent: HybridViewControllerSpec) {
@@ -134,10 +147,10 @@ private constructor(
 
   private fun bindActivity() {
     val parent = parentController ?: return
-    val previous = boundFragment
-    previous?.lifecycle?.removeObserver(lifecycle)
+    boundLifecycle?.removeObserver(lifecycle)
     back.remove()
     boundFragment = parent.fragment
+    boundLifecycle = parent.fragment.lifecycle
     parent.fragment.lifecycle.addObserver(lifecycle)
     updateScreens()
   }
@@ -161,7 +174,8 @@ private constructor(
   }
 
   override fun onActivityDetached() {
-    boundFragment?.lifecycle?.removeObserver(lifecycle)
+    boundLifecycle?.removeObserver(lifecycle)
+    boundLifecycle = null
     boundFragment = null
     displayedScreen = null
     // The sheets close with the old Activity, so the new one opens them again.
@@ -184,7 +198,8 @@ private constructor(
       }
       transaction.commitNow()
     }
-    parent.fragment.lifecycle.removeObserver(lifecycle)
+    boundLifecycle?.removeObserver(lifecycle)
+    boundLifecycle = null
     back.remove()
     parentController = null
     displayedScreen = null
