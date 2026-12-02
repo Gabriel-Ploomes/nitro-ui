@@ -24,7 +24,7 @@ type SplitRoute = StackNavigationState<ParamListBase>['routes'][number]
 /** Navigation commands a split navigator adds to those of a stack. */
 export type SplitActionHelpers<ParamList extends ParamListBase> = {
   /**
-   * Show a screen beside the sidebar, closing the screens opened from it before.
+   * Show a screen beside the sidebar, closing the screens opened from it before. One already open for the same id stays open.
    *
    * @param screen Name of the route to show.
    * @param [params] Params object for the route.
@@ -102,9 +102,12 @@ export function SplitRouter(options: StackRouterOptions): Router<StackNavigation
     getStateForAction(state, action, configOptions) {
       if (action.type !== 'SHOW_DETAIL') {
         const next = stack.getStateForAction(state, action, configOptions)
-        // A stale state gets its sidebar when it is rehydrated.
-        if (next === null || next.stale !== false) {
-          return next
+        if (next === null) {
+          return null
+        }
+        // A reset can leave the sidebar out. Rehydrated here, it keeps the sidebar it had.
+        if (next.stale !== false) {
+          return withSidebar(stack.getRehydratedState(next, configOptions), configOptions, state.routes[0])
         }
         return withSidebar(next, configOptions, state.routes[0])
       }
@@ -112,8 +115,18 @@ export function SplitRouter(options: StackRouterOptions): Router<StackNavigation
       if (sidebar === undefined) {
         return null
       }
-      const sidebarOnly = { ...state, index: 0, routes: [sidebar] }
-      return stack.getStateForAction(sidebarOnly, StackActions.push(action.payload.name, action.payload.params), configOptions)
+      const kept = [sidebar]
+      // A screen open for the same id stays open, as with `push` and `navigate`, and the other screens opened from the sidebar close.
+      const getId = configOptions.routeGetIdList[action.payload.name]
+      const id = getId?.({ params: action.payload.params })
+      if (getId !== undefined && id !== undefined) {
+        const open = state.routes.slice(1).find((route) => route.name === action.payload.name && getId({ params: route.params }) === id)
+        if (open !== undefined) {
+          kept.push(open)
+        }
+      }
+      const opened = { ...state, index: kept.length - 1, routes: kept }
+      return stack.getStateForAction(opened, StackActions.push(action.payload.name, action.payload.params), configOptions)
     },
   }
 }

@@ -105,7 +105,7 @@ The inspector and the `placeholder` are not routes, so neither can contain a nav
 - iOS 26 and later use UIKit's own inspector column. Earlier versions always open a sheet.
 - Android shows a column while the detail keeps `minimumDetailWidth` beside it, which is 320 dp unless you set it. Where that column leaves the sidebar no room, `showSidebar()` closes the inspector to show the sidebar. iOS shows the sidebar over the detail there.
 
-The inspector renders while its screen is focused, also while it is hidden, so it is ready when it shows. Render the costly parts only while `isInspectorVisible` is `true`. Inside it, `useNavigation()` and `useRoute()` return the screen's own. Once shown, the inspector stays shown for the screens focused after it, until it is hidden.
+The inspector renders while its screen is focused, also while it is hidden, so it is ready when it shows. Render the costly parts only while `isInspectorVisible` is `true`. Inside it, `useNavigation()` and `useRoute()` return the screen's own. Once shown, the inspector stays shown for the screens focused after it, until it is hidden. A screen without one leaves `inspector` out or sets it to `null` or `false`, and there `showInspector()` does nothing.
 
 ## Props
 
