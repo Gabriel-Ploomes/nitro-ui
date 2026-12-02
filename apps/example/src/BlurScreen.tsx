@@ -70,60 +70,57 @@ export function BlurScreen() {
 
 function ScrollExample({ enabled }: { enabled: boolean }) {
   return (
-    <Blur.Surface
-      layout={{ flex: 1, overflow: 'hidden' }}
-      style={{ background: '#e5eaff', cornerRadius: 16 }}
-      overlay={
-        <Blur.Backdrop
-          isUserInteractionEnabled={false}
-          material={enabled ? 'systemChromeMaterialDark' : 'none'}
-          android={{ radius: enabled ? barBlur : 0 }}
-          layout={{
-            position: 'absolute', left: 8, right: 8, bottom: 8, height: 62,
-            flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', overflow: 'hidden',
-          }}
-          style={{ background: '#121d4870', cornerRadius: 13 }}
-        >
-          <Text color="#ffffff" fontWeight="semibold" fontSize={14}>FEED</Text>
-          <Text color="#ffffff" fontWeight="semibold" fontSize={14}>SAVED</Text>
-          <Text color="#ffffff" fontWeight="semibold" fontSize={14}>PROFILE</Text>
-        </Blur.Backdrop>
-      }
-    >
-      <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
-        <ScrollViewContent layout={{ gap: 7, padding: 8, paddingBottom: 92 }}>
-          {Array.from({ length: 32 }, (_, index) => (
-            <View
-              key={index}
-              layout={{ height: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, overflow: 'hidden' }}
-              style={{ background: colors[index % colors.length], cornerRadius: 10 }}
-            >
-              <Text color="#ffffff" fontWeight="bold" fontSize={20}>{String(index + 1).padStart(2, '0')}</Text>
-              <Text color="#ffffff" fontSize={15}>Moving content</Text>
-            </View>
-          ))}
-        </ScrollViewContent>
-      </ScrollView>
-    </Blur.Surface>
+    <Blur.Root layout={{ flex: 1, overflow: 'hidden' }} style={{ background: '#e5eaff', cornerRadius: 16 }}>
+      <Blur.Background>
+        <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+          <ScrollViewContent layout={{ gap: 7, padding: 8, paddingBottom: 92 }}>
+            {Array.from({ length: 32 }, (_, index) => (
+              <View
+                key={index}
+                layout={{ height: 54, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, overflow: 'hidden' }}
+                style={{ background: colors[index % colors.length], cornerRadius: 10 }}
+              >
+                <Text color="#ffffff" fontWeight="bold" fontSize={20}>{String(index + 1).padStart(2, '0')}</Text>
+                <Text color="#ffffff" fontSize={15}>Moving content</Text>
+              </View>
+            ))}
+          </ScrollViewContent>
+        </ScrollView>
+      </Blur.Background>
+      <Blur.Foreground
+        isUserInteractionEnabled={false}
+        material={enabled ? 'systemChromeMaterialDark' : 'none'}
+        android={{ radius: enabled ? barBlur : 0 }}
+        layout={{
+          position: 'absolute', left: 8, right: 8, bottom: 8, height: 62,
+          flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', overflow: 'hidden',
+        }}
+        style={{ background: '#121d4870', cornerRadius: 13 }}
+      >
+        <Text color="#ffffff" fontWeight="semibold" fontSize={14}>FEED</Text>
+        <Text color="#ffffff" fontWeight="semibold" fontSize={14}>SAVED</Text>
+        <Text color="#ffffff" fontWeight="semibold" fontSize={14}>PROFILE</Text>
+      </Blur.Foreground>
+    </Blur.Root>
   )
 }
 
 function ProgressivePhoto({ enabled }: { enabled: boolean }) {
   return (
     <>
-      <Blur.Surface
+      <Blur.Root
         layout={{ width: '100%', aspectRatio: 1.15, overflow: 'hidden' }}
         style={{ cornerRadius: 16 }}
-        overlay={
-          <Blur.Backdrop
-            isUserInteractionEnabled={false}
-            android={{ radius: enabled ? photoBlur : 0 }}
-            layout={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
-          />
-        }
       >
-        <Image image={meadow} resizeMode="cover" layout={{ flex: 1 }} />
-      </Blur.Surface>
+        <Blur.Background>
+          <Image image={meadow} resizeMode="cover" layout={{ flex: 1 }} />
+        </Blur.Background>
+        <Blur.Foreground
+          isUserInteractionEnabled={false}
+          android={{ radius: enabled ? photoBlur : 0 }}
+          layout={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
+        />
+      </Blur.Root>
       <Text color="#25356c" fontSize={14}>0 dp at the top, 24 dp at the bottom</Text>
     </>
   )

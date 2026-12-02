@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, type ComponentProps, type ReactNode, type RefAttributes } from 'react'
+import { createContext, useContext, useMemo, useState, type ComponentProps, type RefAttributes } from 'react'
 import { viewPropsSetters } from '../ViewPropSetters'
 import { registerView } from '../ViewRegistry'
 import { View, type SharedViewProps } from './View'
@@ -16,25 +16,28 @@ export interface AndroidBlurOptions {
   radius: number | BlurGradient
 }
 
-export interface BlurBackdropProps extends SharedViewProps {
+export interface BlurForegroundProps extends SharedViewProps {
   /** The UIKit material on iOS. Defaults to `'systemMaterial'`. Use `'none'` to disable it. */
   material?: BlurMaterial
-  /** Android blur radius for a backdrop placed in a Blur.Surface overlay. */
+  /** Android blur radius for the background in the same Blur.Root. */
   android?: AndroidBlurOptions
 }
 
-export interface BlurSurfaceProps extends ComponentProps<typeof View> {
-  /** Backdrop views drawn above the surface's children. */
-  overlay: ReactNode
-}
+export type BlurRootProps = ComponentProps<typeof View>
+export type BlurBackgroundProps = SharedViewProps
 
-export interface BlurBackdropHostProps extends Omit<BlurBackdropProps, 'android'> {
+export interface BlurForegroundHostProps extends Omit<BlurForegroundProps, 'android'> {
   android?: AndroidBlurOptions & { target: NativeBlurTargetView | null }
 }
 
-const SurfaceTarget = createContext<NativeBlurTargetView | null>(null)
+interface BlurScope {
+  target: NativeBlurTargetView | null
+  setTarget(target: NativeBlurTargetView | null): void
+}
 
-const BackdropHost = registerView('Blur.Backdrop', () => new NativeBlurView(), {
+const BlurRootContext = createContext<BlurScope | null>(null)
+
+const ForegroundHost = registerView('Blur.Foreground', () => new NativeBlurView(), {
   ...viewPropsSetters,
   material: (view, material) => {
     view.material = material === 'none' ? undefined : (material ?? 'systemMaterial')
@@ -59,28 +62,36 @@ const BackdropHost = registerView('Blur.Backdrop', () => new NativeBlurView(), {
   },
 })
 
-const Target = registerView('Blur.Target', () => new NativeBlurTargetView(), viewPropsSetters)
+const BackgroundHost = registerView('Blur.Background', () => new NativeBlurTargetView(), viewPropsSetters)
 
-function Surface({ children, overlay, ...props }: BlurSurfaceProps) {
+function Root({ children, ...props }: BlurRootProps) {
   const [target, setTarget] = useState<NativeBlurTargetView | null>(null)
+  const scope = useMemo((): BlurScope => ({ target: target, setTarget: setTarget }), [target])
 
   return (
     <View {...props}>
-      <Target ref={setTarget} layout={{ flex: 1 }}>{children}</Target>
-      <SurfaceTarget.Provider value={target}>{overlay}</SurfaceTarget.Provider>
+      <BlurRootContext.Provider value={scope}>{children}</BlurRootContext.Provider>
     </View>
   )
 }
 
-function Backdrop({ android, ...props }: BlurBackdropProps & RefAttributes<NativeBlurView>) {
-  const target = useContext(SurfaceTarget)
+function Background({ layout, ...props }: BlurBackgroundProps) {
+  const scope = useContext(BlurRootContext)
 
-  return <BackdropHost {...props} android={android && { radius: android.radius, target }} />
+  return <BackgroundHost {...props} ref={scope?.setTarget} layout={{ flex: 1, ...layout }} />
+}
+
+function Foreground({ android, ...props }: BlurForegroundProps & RefAttributes<NativeBlurView>) {
+  const scope = useContext(BlurRootContext)
+
+  return <ForegroundHost {...props} android={android && { radius: android.radius, target: scope?.target ?? null }} />
 }
 
 export const Blur = {
-  /** Groups a source and its overlay so Android can sample the source. */
-  Surface,
-  /** Blurs the backdrop while keeping its children sharp. */
-  Backdrop,
+  /** Groups a background and the foreground layers that blur it. */
+  Root: Root,
+  /** Supplies the content that is sampled by foreground layers in the same group. */
+  Background: Background,
+  /** Blurs the background behind this layer while keeping its children sharp. */
+  Foreground: Foreground,
 } as const
