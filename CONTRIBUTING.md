@@ -42,7 +42,7 @@ bun install
 bun run dev
 ```
 
-Run `bun run typecheck` in `docs/` to generate route types and check the site. Installing its icon packages requires `NUCLEO_LICENSE_KEY`. CI skips the docs check on fork and Dependabot pull requests because they cannot access the repository secret.
+Run `bun run typecheck` in `docs/` to generate route types and check the site.
 
 ## Apps and the CLI
 
