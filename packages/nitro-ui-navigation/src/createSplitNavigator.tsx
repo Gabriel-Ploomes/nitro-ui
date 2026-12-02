@@ -133,7 +133,11 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   const showInspector = useCallback(() => {
     const current = navigation.getState()
     const route = current.routes[current.index]
-    if (route !== undefined) {
+    if (route === undefined) return
+    // A screen that has its inspector already shows it, also when the same update closes that screen.
+    if (inspectorRoutes.current.has(route.key)) {
+      setShowsInspector(true)
+    } else {
       setInspectorRequest({ key: route.key })
     }
   }, [navigation])
