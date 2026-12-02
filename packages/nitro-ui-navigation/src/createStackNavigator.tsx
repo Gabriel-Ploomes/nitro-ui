@@ -62,6 +62,7 @@ function StackNavigator(props: NavigatorProps) {
         presentation={presentation}
         onAndroidBackPress={descriptor.options.onAndroidBackPress}
         androidBackTransition={androidBackTransition}
+        stackTransition={descriptor.options.stackTransition}
         sharedElementId={descriptor.options.sharedElementId}
         sheetAllowedDetents={sheetAllowedDetents}
         sheetInitialDetentIndex={sheetInitialDetentIndex}

@@ -2,11 +2,9 @@ package com.margelo.nitro.navigation
 
 import android.animation.ValueAnimator
 import android.graphics.Color
-import android.graphics.Outline
 import android.graphics.drawable.ColorDrawable
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
 import android.view.animation.PathInterpolator
 import androidx.activity.BackEventCompat
 import androidx.core.animation.doOnEnd
@@ -26,8 +24,8 @@ internal class PredictiveBackPreview(
   private val swipeEdge: AndroidBackSwipeEdge,
   private val transition: Callback<(AndroidBackTransitionInput) -> AndroidBackTransitionFrame>,
 ) {
-  private val outgoingSurface = Surface(outgoing)
-  private val incomingSurface = Surface(incoming)
+  private val outgoingSurface = NavigationTransitionSurface(outgoing)
+  private val incomingSurface = NavigationTransitionSurface(incoming)
   private val density = outgoing.resources.displayMetrics.density.toDouble()
   private val width = outgoing.content.width / density
   private val height = outgoing.content.height / density
@@ -145,52 +143,5 @@ internal class PredictiveBackPreview(
     incoming.importantForAccessibility = incomingAccessibility
     incoming.descendantFocusability = incomingFocusability
     incoming.isEnabled = incomingEnabled
-  }
-
-  private class Surface(val view: View) {
-    private val translationX = view.translationX
-    private val translationY = view.translationY
-    private val scaleX = view.scaleX
-    private val scaleY = view.scaleY
-    private val alpha = view.alpha
-    private val clipToOutline = view.clipToOutline
-    private val originalOutline = view.outlineProvider
-    private var radius = 0f
-    val isAtRest: Boolean
-      get() = view.translationX == translationX && view.translationY == translationY &&
-        view.scaleX == scaleX && view.scaleY == scaleY && view.alpha == alpha && radius == 0f
-
-    private val roundedOutline = object : ViewOutlineProvider() {
-      override fun getOutline(view: View, outline: Outline) {
-        outline.setRoundRect(0, 0, view.width, view.height, radius)
-      }
-    }
-
-    fun apply(style: AndroidBackTransitionStyle?, density: Double, fallbackOpacity: Float = 1f) {
-      val scale = style?.scale.finiteFloatOr(1f)
-      view.scaleX = scaleX * scale
-      view.scaleY = scaleY * scale
-      view.translationX = translationX + style?.translateX?.times(density).finiteFloatOr(0f)
-      view.translationY = translationY + style?.translateY?.times(density).finiteFloatOr(0f)
-      view.alpha = alpha * style?.opacity.finiteFloatOr(fallbackOpacity).coerceIn(0f, 1f)
-      val maxRadius = minOf(view.width, view.height) * 0.5f
-      val nextRadius = style?.cornerRadius?.times(density).finiteFloatOr(0f).coerceIn(0f, maxRadius)
-      if (radius == nextRadius) return
-      val hadRoundedOutline = radius > 0f
-      radius = nextRadius
-      if (nextRadius == 0f) {
-        view.outlineProvider = originalOutline
-        view.clipToOutline = clipToOutline
-      } else if (hadRoundedOutline) {
-        view.invalidateOutline()
-      } else {
-        view.outlineProvider = roundedOutline
-        view.clipToOutline = true
-      }
-    }
-
-    private fun Double?.finiteFloatOr(fallback: Float): Float {
-      return this?.toFloat()?.takeIf { it.isFinite() } ?: fallback
-    }
   }
 }

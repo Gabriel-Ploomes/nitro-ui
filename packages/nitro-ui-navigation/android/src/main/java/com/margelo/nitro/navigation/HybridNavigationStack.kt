@@ -151,6 +151,7 @@ private constructor(
     if (outgoingView.parent !== content || incomingView.parent !== content) return null
     if (!outgoingView.isLaidOut || outgoingView.visibility != View.VISIBLE) return null
     if (outgoingView.animation?.hasEnded() == false) return null
+    if (outgoingView.stackTransitionAnimator != null || incomingView.stackTransitionAnimator != null) return null
     if (incomingView.visibility != View.GONE) return null
     return PredictiveBackPreview(content, outgoingView, incomingView, backEvent, swipeEdge, transition)
   }
@@ -447,14 +448,36 @@ private constructor(
     val previous = displayedScreen
     val transaction = manager.beginTransaction()
     transaction.setReorderingAllowed(true)
+    val canAnimate = animated && content.isAttachedToWindow
+    val changingScreen = canAnimate && previous != null && next != null && previous !== next && content.isLaidOut
     val sharedTransition =
-      if (animated && previous != null && next != null && previous !== next && content.isLaidOut) {
+      if (changingScreen) {
         sharedElementTransition(transaction, previous, next)
       } else {
         null
       }
-    if (animated && content.isAttachedToWindow)
-      transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+    // Both directions are new FragmentTransactions. A pop reveals a fragment already in the stack.
+    val isPop = previous != null && previous !in cards && active?.isAdded == true
+    val transitionScreen = if (changingScreen && sharedTransition == null) {
+      if (isPop) previous else next
+    } else {
+      null
+    }
+    val customTransition = transitionScreen?.stackTransitionInterpolator?.let { interpolate ->
+      val operation = if (isPop) StackTransitionOperation.POP else StackTransitionOperation.PUSH
+      StackTransitionAnimator(interpolate, operation, content)
+    }
+    val animator = customTransition?.takeIf { it.shouldAnimate() }
+    if (canAnimate) {
+      when {
+        transitionScreen?.useSystemStackTransition == true -> transaction.setTransition(
+          if (isPop) FragmentTransaction.TRANSIT_FRAGMENT_MATCH_ACTIVITY_CLOSE
+          else FragmentTransaction.TRANSIT_FRAGMENT_MATCH_ACTIVITY_OPEN,
+        )
+        customTransition == null ->
+          transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+      }
+    }
     for (fragment in manager.fragments) {
       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
     }
@@ -473,12 +496,21 @@ private constructor(
     }
     transaction.setPrimaryNavigationFragment(active)
     active?.sharedElementEnterTransition = sharedTransition
+    val outgoing = previous?.fragment
+    if (animator != null) {
+      active?.createTransitionAnimator = animator::create
+      outgoing?.createTransitionAnimator = animator::create
+    }
     try {
       transaction.commitNow()
       displayedScreen = next
       updateScreenHeaders(cards)
     } finally {
       active?.sharedElementEnterTransition = null
+      if (animator != null) {
+        active?.createTransitionAnimator = null
+        outgoing?.createTransitionAnimator = null
+      }
     }
     updateModals(manager, animated)
   }

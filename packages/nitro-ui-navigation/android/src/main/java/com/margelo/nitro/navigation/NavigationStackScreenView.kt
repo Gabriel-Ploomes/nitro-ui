@@ -1,5 +1,6 @@
 package com.margelo.nitro.navigation
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.text.SpannableString
 import android.text.Spanned
@@ -16,6 +17,8 @@ import com.google.android.material.color.MaterialColors
 
 // Keep the fragment transition on its own view so app updates can still style the content.
 internal class NavigationStackScreenView(context: Context, val content: View) : LinearLayout(context) {
+  var stackTransitionAnimator: ValueAnimator? = null
+
   private val toolbar = Toolbar(context)
   private val headerBackground =
     MaterialColors.getColor(context, android.R.attr.colorBackground, "NavigationStackScreen")
