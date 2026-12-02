@@ -22,6 +22,7 @@
     "runtime",
     "networking",
     "storage",
+    "sharing",
     "builds",
     "bundler-plugins"
   ]
