@@ -14,11 +14,11 @@ export interface SplitNavigationOptions {
   /** The color of the native navigation bar title and back button. Defaults to the system color, which follows light and dark mode. */
   headerTintColor?: ColorValue
   /**
-   * Renders this screen's inspector: a panel about the screen, in a column at the trailing edge, or in a sheet where no column fits.
+   * This screen's inspector: a panel about the screen, in a column at the trailing edge, or in a sheet where no column fits.
    * It renders while the screen is focused and stays hidden until `showInspector()` from {@link useSplitView}.
    * It is no route, so it can't contain a navigator.
    */
-  inspector?: () => ReactNode
+  inspector?: ReactNode
   /** The title of the inspector's navigation bar. Defaults to none. */
   inspectorTitle?: string
 }

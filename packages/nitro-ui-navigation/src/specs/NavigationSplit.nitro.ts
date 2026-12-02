@@ -45,7 +45,7 @@ export declare class NavigationSplit extends View {
   readonly isCollapsed: boolean
   /** Observes changes to {@linkcode isCollapsed}. */
   addOnCollapsedChangedListener(listener: (isCollapsed: boolean) => void): ListenerSubscription
-  /** Observes the number of screens removed by a completed native back action. */
+  /** Observes the number of screens a native back action pops. iOS has removed them by then, and Android removes them once React does. */
   addOnPopListener(listener: (count: number) => void): ListenerSubscription
   /** Shows the screens a native back action removed again, for when React keeps them. */
   restoreScreens(): void

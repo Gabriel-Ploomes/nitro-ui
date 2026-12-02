@@ -52,11 +52,6 @@ type NavigatorProps = DefaultNavigatorOptions<
   placeholder?: ReactNode
 }
 
-// The option can be a component itself, so it renders inside one: under the split's providers, with hooks of its own.
-function Inspector({ render }: { render: () => ReactNode }) {
-  return render()
-}
-
 function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDisplayModeChange, splitBehavior = 'automatic', showsSidebarToggle = true, sidebarWidth, minimumSidebarWidth, maximumSidebarWidth, inspectorWidth, minimumDetailWidth, placeholder, ...props }: NavigatorProps) {
   const { state, navigation, descriptors, render } = useNavigationBuilder<
     StackNavigationState<ParamListBase>, StackRouterOptions,
@@ -70,11 +65,13 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   useLayoutEffect(() => {
     split.attachTo(parent)
     const subscription = split.addOnPopListener((count) => {
-      const routes = navigation.getState().routes
+      const popped = navigation.getState().routes.slice(-count)
       const action = StackActions.pop(count)
       navigation.dispatch({ ...action, target: state.key })
-      // A screen can refuse to leave in `beforeRemove`. The native split has popped it by now, so it shows React's screens again.
-      if (navigation.getState().routes.length === routes.length) {
+      // A screen can refuse to leave in `beforeRemove`, and can open another screen as it does. On iOS the native split has popped it by now, so it shows React's screens again.
+      const routes = navigation.getState().routes
+      const kept = popped.some((route) => routes.some((other) => other.key === route.key))
+      if (kept) {
         split.restoreScreens()
       }
     })
@@ -97,8 +94,9 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
 
   const focused = state.routes[state.index]
   const focusedDescriptor = focused === undefined ? undefined : descriptors[focused.key]
-  const renderInspector = focusedDescriptor?.options.inspector
-  const isInspectorVisible = showsInspector && renderInspector !== undefined
+  const inspector = focusedDescriptor?.options.inspector
+  const hasInspector = inspector !== undefined && inspector !== null
+  const isInspectorVisible = showsInspector && hasInspector
   const showSidebar = useCallback(() => split.showSidebar(), [split])
   const hideSidebar = useCallback(() => split.hideSidebar(), [split])
   const showInspector = useCallback(() => setShowsInspector(true), [])
@@ -134,10 +132,10 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   }
   // The inspector belongs to the focused screen, so it navigates as that screen and starts over for the next one.
   let inspectorContent: ReactNode
-  if (focusedDescriptor === undefined || renderInspector === undefined) {
+  if (focusedDescriptor === undefined || !hasInspector) {
     inspectorContent = null
   } else {
-    inspectorContent = <NavigationProvider key={focusedDescriptor.route.key} route={focusedDescriptor.route} navigation={focusedDescriptor.navigation}><Inspector render={renderInspector} /></NavigationProvider>
+    inspectorContent = <NavigationProvider key={focusedDescriptor.route.key} route={focusedDescriptor.route} navigation={focusedDescriptor.navigation}>{inspector}</NavigationProvider>
   }
   const inspectorTitle = focusedDescriptor?.options.inspectorTitle ?? ''
   // The native host takes the screen shown in place of a detail first and the inspector second, so both come before the routes.

@@ -46,6 +46,9 @@ private constructor(
   // A split takes a screen out of one of its stacks and into another without the fade, which setScreens turns off.
   private var animatesChanges = true
 
+  // A split's screens leave when React removes them, so there Back only reports the pop, and a screen can still refuse it.
+  internal var popsOnBack = true
+
   // A split's sidebar leaves Back to the screens opened from it.
   internal var handlesBack = true
     set(value) {
@@ -76,6 +79,10 @@ private constructor(
     }
   private fun popTopScreen() {
     if (screens.size <= minimumScreens) return
+    if (!popsOnBack) {
+      notifyPop(1)
+      return
+    }
     val removed = screens.removeAt(screens.lastIndex)
     removed.onOptionsChanged = null
     removed.nativeState.parentReference = null

@@ -53,8 +53,6 @@ private constructor(
   private val collapsedListeners = mutableSetOf<Callback<(Boolean) -> Unit>>()
   private val displayModeListeners = mutableSetOf<Callback<(SplitDisplayMode) -> Unit>>()
   private val inspectorHiddenListeners = mutableSetOf<Callback<() -> Unit>>()
-  // The routes the last native Back took from React's, until React removes them too or keeps them.
-  private val poppedScreens = mutableListOf<HybridNavigationScreen>()
   private var updateScheduled = false
   private var waitsForStart = false
   // Whether the inspector fits as a column. Where it doesn't, it is a sheet.
@@ -129,6 +127,7 @@ private constructor(
     nativeState.bind(this)
     for (column in listOf(sidebar, detail, inspector)) column.stack.nativeState.parentReference = this
     inspector.stack.handlesBack = false
+    detail.stack.popsOnBack = false
     // The sidebar's stack keeps its one screen, so all it pops is the inspector's sheet when the user closes that.
     val closed: Callback<(Double) -> Unit> = Callback.native { _: Double -> didCloseSheet() }
     sidebar.stack.addOnPopListener(closed)
@@ -194,25 +193,17 @@ private constructor(
   }
 
   override fun removeChild(child: HybridViewSpec) {
-    // Native back can already have removed this screen before React reconciles it.
     if (child !is HybridNavigationScreen)
       error("NavigationSplit only accepts NavigationScreen children.")
     val removed = screens.remove(child)
-    poppedScreens.remove(child)
     child.nativeState.parentReference = null
     if (removed) scheduleUpdate()
   }
 
-  // The stack has already removed what left it, and React hears of it after the split.
+  // Back on a screen opened from the sidebar. The stack keeps the screen until React removes it, which the screen can refuse.
   private fun didPop(count: Int) {
-    val popped = detail.screens.takeLast(count)
-    detail.screens.removeAll(popped)
     // React can have removed a screen that the stack keeps until the split next changes. Then there is nothing left to tell it.
-    val known = popped.count { it in screens }
-    // React pops its own last routes. Those are other screens while the stack has yet to take one React added, and the stack then takes back what it popped.
-    poppedScreens.clear()
-    repeat(known) { if (screens.size > 3) poppedScreens.add(0, screens.removeAt(screens.lastIndex)) }
-    scheduleUpdate()
+    val known = detail.screens.takeLast(count).count { it in screens }
     if (known == 0) return
     val current = popListeners.toList()
     for (listener in current) listener.callOnUI(known.toDouble())
@@ -384,11 +375,8 @@ private constructor(
     return ListenerSubscription(remove)
   }
 
-  override fun restoreScreens() {
-    screens.addAll(poppedScreens)
-    poppedScreens.clear()
-    scheduleUpdate()
-  }
+  // The stacks keep a screen until React removes it, so Back leaves nothing to put back.
+  override fun restoreScreens() = Unit
 
   override fun addOnCollapsedChangedListener(listener: Callback<(Boolean) -> Unit>): ListenerSubscription {
     collapsedListeners.add(listener)

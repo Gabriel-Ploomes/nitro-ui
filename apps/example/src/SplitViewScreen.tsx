@@ -109,7 +109,7 @@ export function SplitViewScreen() {
         component={NoteScreen}
         options={({ route }) => ({
           title: route.params.title,
-          inspector: () => <NoteDetails title={route.params.title} />,
+          inspector: <NoteDetails title={route.params.title} />,
           inspectorTitle: 'Details',
         })}
       />
