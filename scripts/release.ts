@@ -4,6 +4,7 @@ import { parseArgs } from 'node:util'
 import { z } from 'zod'
 import { nativePackages } from '../packages/nitro-ui-cli/src/nativePackages'
 import { run } from '../packages/nitro-ui-cli/src/run'
+import { writeDocsMarkdown } from './docsMarkdown'
 import { checkGitHubRelease, checkReleaseSource, publishGitHubRelease, releaseNotes } from './releaseGitHub'
 import { compilerVersion, hostCompilers } from './hermesCompilers'
 import { archiveIntegrity, publishedIntegrity } from './releaseRegistry'
@@ -22,6 +23,7 @@ const manifestSchema = z.object({
 }).passthrough()
 const rootSchema = z.object({ workspaces: z.object({ catalog: z.record(z.string(), z.string()) }) })
 const root = resolve(import.meta.dir, '..')
+const docsContent = join(root, 'docs', 'content', 'docs')
 const hermesDirectories = new Set(['API', 'external', 'include', 'lib', 'public', 'cmake', 'utils', 'android', 'doc'])
 const hermesExternals = new Set(['CMakeLists.txt', 'dragonbox', 'dtoa', 'fast_float', 'llvh', 'zip'])
 const webSocketDirectories = new Set(['lib', 'include', 'cmake', 'contrib', 'plugins', 'scripts', 'lwsws', 'win32port'])
@@ -176,10 +178,19 @@ for (const item of packages) {
     await cp(readme, readmeDestination)
   }
   if (manifest.name === 'nitro-ui-cli') {
+    const docsDestination = join(destination, 'docs')
+    const sections = await writeDocsMarkdown(docsContent, docsDestination)
+    const guides = sections.map((section) => {
+      const pages = section.pages.map((page) => `- [${page.title}](docs/${page.path}): ${page.description}`)
+      const list = pages.join('\n')
+      return `### ${section.title}\n\n${list}`
+    })
+    const guideList = guides.join('\n\n')
+    const readmeList = packageDocs.join('\n')
+    const introduction = 'The `docs/` folder beside this file contains the guides for this SDK version. They are the same pages as https://nitro-ui.com/docs.'
     const index = join(destination, 'package-docs.md')
-    const entries = packageDocs.join('\n')
-    await writeFile(index, `# NitroUI package READMEs\n\n${entries}\n`)
-    files.push('package-docs.md')
+    await writeFile(index, `# NitroUI docs\n\n${introduction}\n\n## Guides\n\n${guideList}\n\n## Package READMEs\n\n${readmeList}\n`)
+    files.push('docs', 'package-docs.md')
   }
   for (const dependencies of [manifest.dependencies, manifest.peerDependencies, manifest.optionalDependencies]) {
     if (dependencies === undefined) continue

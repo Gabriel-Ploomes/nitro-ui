@@ -40,6 +40,8 @@ bun install
 bun run dev
 ```
 
+The release converts the guides to Markdown for the `nitro-ui-cli` package with `scripts/docsMarkdown.ts`. It fails on MDX syntax or `meta.json` entries that script does not handle, so new syntax in the content needs a matching change there.
+
 ## Apps and the CLI
 
 The starter imports components and `registerApp` from `nitro-ui-renderer`, and generates `ios/` and `android/` projects that the app owns from then on. `nitro-ui-cli` turns installed packages and local `Modules/` into source links and build metadata under `.nitro/`. Apps upgrade with `bun add nitro-ui-cli@latest nitro-ui-renderer@latest` ([CLI guide](packages/nitro-ui-cli/README.md)).
