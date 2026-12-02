@@ -57,8 +57,8 @@ export function SplitRouter(options: StackRouterOptions): Router<StackNavigation
     if (first === undefined || first.name === config.routeNames[0]) {
       return state
     }
-    // An action can also move the sidebar's own route above others, as navigating to it by its id does. The routes then start from it.
-    const position = state.routes.findIndex((route) => route.key === previous?.key)
+    // The sidebar's route can also be further up: after navigating to it by its id, or when the screens change order. The routes then start from it.
+    const position = state.routes.findIndex((route) => route.name === config.routeNames[0])
     if (position > 0) {
       const routes = state.routes.slice(position)
       return { ...state, index: routes.length - 1, routes: routes }

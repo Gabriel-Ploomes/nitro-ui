@@ -51,6 +51,7 @@ namespace margelo::nitro::navigation {
       clazz.registerHybridMethod("removeFromParent", &JHybridNavigationSplitSpec::removeFromParent);
       clazz.registerHybridMethod("addOnCollapsedChangedListener", &JHybridNavigationSplitSpec::addOnCollapsedChangedListener);
       clazz.registerHybridMethod("addOnPopListener", &JHybridNavigationSplitSpec::addOnPopListener);
+      clazz.registerHybridMethod("restoreScreens", &JHybridNavigationSplitSpec::restoreScreens);
       clazz.registerHybridMethod("addOnDisplayModeChangedListener", &JHybridNavigationSplitSpec::addOnDisplayModeChangedListener);
       clazz.registerHybridMethod("showSidebar", &JHybridNavigationSplitSpec::showSidebar);
       clazz.registerHybridMethod("hideSidebar", &JHybridNavigationSplitSpec::hideSidebar);
@@ -213,6 +214,10 @@ namespace margelo::nitro::navigation {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::navigation::JCallback_void_double::JavaPart>> /* listener */)>("addOnPopListener");
     auto __result = __method(_javaPart, CxxPart::getClass(), listener);
     return __result;
+  }
+  void JHybridNavigationSplitSpec::restoreScreens() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("restoreScreens");
+    __method(_javaPart, CxxPart::getClass());
   }
   jni::local_ref<JListenerSubscription> JHybridNavigationSplitSpec::addOnDisplayModeChangedListener(const jni::local_ref<JCallback<margelo::nitro::navigation::JCallback_void_SplitDisplayMode::JavaPart>>& listener) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JListenerSubscription>(jni::alias_ref<JCallback<margelo::nitro::navigation::JCallback_void_SplitDisplayMode::JavaPart>> /* listener */)>("addOnDisplayModeChangedListener");

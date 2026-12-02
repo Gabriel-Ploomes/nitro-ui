@@ -32,6 +32,7 @@ public protocol HybridNavigationSplitSpec_protocol: HybridNavigationSplitSpec_ba
   func removeFromParent() throws -> Void
   func addOnCollapsedChangedListener(listener: any Callback<(/* isCollapsed */ Bool), Void>) throws -> ListenerSubscription
   func addOnPopListener(listener: any Callback<(/* count */ Double), Void>) throws -> ListenerSubscription
+  func restoreScreens() throws -> Void
   func addOnDisplayModeChangedListener(listener: any Callback<(/* displayMode */ SplitDisplayMode), Void>) throws -> ListenerSubscription
   func showSidebar() throws -> Void
   func hideSidebar() throws -> Void

@@ -279,6 +279,15 @@ public final class HybridNavigationSplitSpec_cxx: HybridViewSpec_cxx {
     }
   }
 
+  public final func restoreScreens() -> bridge.Result_void {
+    do {
+      try __implementation.restoreScreens()
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func addOnDisplayModeChangedListener(listener: UnsafeRawPointer, __onResult: UnsafeRawPointer) -> bridge.Result_void {
     do {
       let value = try __implementation.addOnDisplayModeChangedListener(listener: listener.load(as: margelo.nitro.navigation.swift_bridge.Callback_void___NitroUINavigation__SplitDisplayMode.self))

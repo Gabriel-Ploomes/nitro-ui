@@ -117,6 +117,10 @@ abstract class HybridNavigationSplitSpec: com.margelo.nitro.renderer.HybridViewS
 
   @DoNotStrip
   @Keep
+  abstract fun restoreScreens(): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun addOnDisplayModeChangedListener(listener: Callback<(displayMode: SplitDisplayMode) -> Unit>): ListenerSubscription
 
   @DoNotStrip

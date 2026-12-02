@@ -52,6 +52,11 @@ type NavigatorProps = DefaultNavigatorOptions<
   placeholder?: ReactNode
 }
 
+// The option can be a component itself, so it renders inside one: under the split's providers, with hooks of its own.
+function Inspector({ render }: { render: () => ReactNode }) {
+  return render()
+}
+
 function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDisplayModeChange, splitBehavior = 'automatic', showsSidebarToggle = true, sidebarWidth, minimumSidebarWidth, maximumSidebarWidth, inspectorWidth, minimumDetailWidth, placeholder, ...props }: NavigatorProps) {
   const { state, navigation, descriptors, render } = useNavigationBuilder<
     StackNavigationState<ParamListBase>, StackRouterOptions,
@@ -65,8 +70,13 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   useLayoutEffect(() => {
     split.attachTo(parent)
     const subscription = split.addOnPopListener((count) => {
+      const routes = navigation.getState().routes
       const action = StackActions.pop(count)
       navigation.dispatch({ ...action, target: state.key })
+      // A screen can refuse to leave in `beforeRemove`. The native split has popped it by now, so it shows React's screens again.
+      if (navigation.getState().routes.length === routes.length) {
+        split.restoreScreens()
+      }
     })
     return () => {
       subscription.remove()
@@ -127,7 +137,7 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   if (focusedDescriptor === undefined || renderInspector === undefined) {
     inspectorContent = null
   } else {
-    inspectorContent = <NavigationProvider key={focusedDescriptor.route.key} route={focusedDescriptor.route} navigation={focusedDescriptor.navigation}>{renderInspector()}</NavigationProvider>
+    inspectorContent = <NavigationProvider key={focusedDescriptor.route.key} route={focusedDescriptor.route} navigation={focusedDescriptor.navigation}><Inspector render={renderInspector} /></NavigationProvider>
   }
   const inspectorTitle = focusedDescriptor?.options.inspectorTitle ?? ''
   // The native host takes the screen shown in place of a detail first and the inspector second, so both come before the routes.

@@ -83,6 +83,7 @@ namespace margelo::nitro::navigation {
     void removeFromParent();
     ::NitroUINavigation::ListenerSubscription addOnCollapsedChangedListener(const Callback<void(bool)>& listener);
     ::NitroUINavigation::ListenerSubscription addOnPopListener(const Callback<void(double)>& listener);
+    void restoreScreens();
     ::NitroUINavigation::ListenerSubscription addOnDisplayModeChangedListener(const Callback<void(::NitroUINavigation::SplitDisplayMode)>& listener);
     void showSidebar();
     void hideSidebar();

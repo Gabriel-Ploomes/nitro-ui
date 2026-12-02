@@ -211,6 +211,10 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
     return ListenerSubscription(remove: remove)
   }
 
+  func restoreScreens() throws {
+    updateControllersSoon()
+  }
+
   func addOnCollapsedChangedListener(listener: any Callback<Bool, Void>) throws -> ListenerSubscription {
     let id = UUID()
     collapsedListeners[id] = listener
@@ -354,6 +358,10 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
     }
     for target in targets {
       setControllers(target.controllers, in: target.column, animated: target.animated)
+    }
+    // Like UIKit's showDetailViewController, a newly selected detail takes the place of a sidebar that is over it.
+    if animated, !isCollapsed, !details.isEmpty, !keepsRoot, splitController.displayMode == .oneOverSecondary {
+      splitController.hide(.primary)
     }
   }
 
