@@ -10,8 +10,11 @@
 #include <NitroUINavigation/private/JHybridNavigationScreenSpec.hpp>
 #include <NitroUINavigation/private/JCallback_void.hpp>
 #include <NitroUINavigation/private/JHybridNavigationSharedElementSpec.hpp>
-#include <NitroUINavigation/private/JHybridNavigationStackSpec.hpp>
+#include <NitroUINavigation/private/JHybridNavigationSplitSpec.hpp>
+#include <NitroUINavigation/private/JCallback_void_bool.hpp>
 #include <NitroUINavigation/private/JCallback_void_double.hpp>
+#include <NitroUINavigation/private/JCallback_void_SplitDisplayMode.hpp>
+#include <NitroUINavigation/private/JHybridNavigationStackSpec.hpp>
 #include <NitroUINavigation/private/JHybridNavigationTabsSpec.hpp>
 
 namespace margelo::nitro::navigation {
@@ -19,12 +22,16 @@ namespace margelo::nitro::navigation {
     margelo::nitro::navigation::JHybridNavigationScreenSpec::CxxPart::registerNatives();
     margelo::nitro::navigation::JCallback_void::registerNatives();
     margelo::nitro::navigation::JHybridNavigationSharedElementSpec::CxxPart::registerNatives();
-    margelo::nitro::navigation::JHybridNavigationStackSpec::CxxPart::registerNatives();
+    margelo::nitro::navigation::JHybridNavigationSplitSpec::CxxPart::registerNatives();
+    margelo::nitro::navigation::JCallback_void_bool::registerNatives();
     margelo::nitro::navigation::JCallback_void_double::registerNatives();
+    margelo::nitro::navigation::JCallback_void_SplitDisplayMode::registerNatives();
+    margelo::nitro::navigation::JHybridNavigationStackSpec::CxxPart::registerNatives();
     margelo::nitro::navigation::JHybridNavigationTabsSpec::CxxPart::registerNatives();
 
     HybridClassRegistry::registerHybridClass("navigation.NavigationScreen", JHybridNavigationScreenSpec::Class::get());
     HybridClassRegistry::registerHybridClass("navigation.NavigationSharedElement", JHybridNavigationSharedElementSpec::Class::get());
+    HybridClassRegistry::registerHybridClass("navigation.NavigationSplit", JHybridNavigationSplitSpec::Class::get());
     HybridClassRegistry::registerHybridClass("navigation.NavigationStack", JHybridNavigationStackSpec::Class::get());
     HybridClassRegistry::registerHybridClass("navigation.NavigationTabs", JHybridNavigationTabsSpec::Class::get());
   }

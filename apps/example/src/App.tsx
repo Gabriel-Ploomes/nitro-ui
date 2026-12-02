@@ -29,7 +29,9 @@ import { MaskedViewScreen } from './MaskedViewScreen';
 import { Platform } from 'nitro-ui-core';
 import { PlatformScreen } from './PlatformScreen';
 import { ShadowsScreen } from './ShadowsScreen';
+import { SplitViewScreen } from './SplitViewScreen';
 import homeIcon from './assets/icons/home.svg';
+import sidebarIcon from './assets/icons/sidebar.svg';
 import textIcon from './assets/icons/text.svg';
 
 type Routes = {
@@ -53,7 +55,7 @@ type NestedModalRoutes = { NestedModalHome: undefined; NestedModalPlatform: unde
 const NestedModalStack = createStackNavigator<NestedModalRoutes>();
 
 const Stack = createStackNavigator<Routes>();
-const Tab = createBottomTabNavigator<{ Examples: undefined; TypographyTab: undefined }>();
+const Tab = createBottomTabNavigator<{ Examples: undefined; TypographyTab: undefined; SplitTab: undefined }>();
 const TypographyStack = createStackNavigator<{ Typography: undefined }>();
 
 function ModalScreen() {
@@ -195,6 +197,7 @@ export function App({ onReady }: { onReady: () => void }) {
         <Tab.Navigator>
           <Tab.Screen name="Examples" component={ExamplesTab} options={{ tabBarIcon: Platform.select({ ios: { sfSymbol: 'house' }, android: homeIcon }) }} />
           <Tab.Screen name="TypographyTab" component={TypographyTab} options={{ title: 'Typography', tabBarIcon: Platform.select({ ios: { sfSymbol: 'textformat' }, android: textIcon }), tabBarBadge: 'cool' }} />
+          <Tab.Screen name="SplitTab" component={SplitViewScreen} options={{ title: 'Split', tabBarIcon: Platform.select({ ios: { sfSymbol: 'sidebar.left' }, android: sidebarIcon }) }} />
         </Tab.Navigator>
       </NavigationContainer>
     </BundledImagesProvider>

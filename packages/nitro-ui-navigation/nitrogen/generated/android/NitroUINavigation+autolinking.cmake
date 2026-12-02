@@ -14,13 +14,18 @@ target_include_directories(NitroUINavigation PRIVATE
 target_sources(NitroUINavigation PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/NitroUINavigationOnLoad.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_SplitDisplayMode.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_bool.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_void_double.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationScreenSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSharedElementSpec.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationSplitSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationStackSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JHybridNavigationTabsSpec.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JListenerSubscription.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JScreenPresentation.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSplitBehavior.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JSplitDisplayMode.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTabBarImage.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroUINavigationCxxModule.cpp"
 )

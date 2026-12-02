@@ -34,6 +34,35 @@ private constructor(
   private val presentedModals = mutableListOf<ModalSheet>()
   private var displayedScreen: HybridNavigationScreen? = null
   private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
+
+  // Back pops down to this many screens. A split in one column has its sidebar under this stack, so there Back pops them all.
+  internal var minimumScreens = 1
+    set(value) {
+      if (field == value) return
+      field = value
+      updateHeader()
+    }
+
+  // A split takes a screen out of one of its stacks and into another without the fade, which setScreens turns off.
+  private var animatesChanges = true
+
+  // A split's sidebar leaves Back to the screens opened from it.
+  internal var handlesBack = true
+    set(value) {
+      if (field == value) return
+      field = value
+      updateHeader()
+    }
+
+  // A split's sidebar can be off screen: under the screens opened from it in one column, or hidden beside them.
+  // Its screen then waits like one under another screen, so no navigator inside it takes Back.
+  internal var isCovered = false
+    set(value) {
+      if (field == value) return
+      field = value
+      updateScreens()
+    }
+
   private val back =
     object : OnBackPressedCallback(false) {
       override fun handleOnBackPressed() {
@@ -46,7 +75,7 @@ private constructor(
       }
     }
   private fun popTopScreen() {
-    if (screens.size <= 1) return
+    if (screens.size <= minimumScreens) return
     val removed = screens.removeAt(screens.lastIndex)
     removed.onOptionsChanged = null
     removed.nativeState.parentReference = null
@@ -138,6 +167,9 @@ private constructor(
     if (parent.fragment.isAdded) {
       val manager = parent.fragment.childFragmentManager
       check(!manager.isStateSaved) { "Detach navigation while the Activity is active." }
+      // A sheet keeps its screen's fragment in a manager of its own, so the sheets close before the screens leave.
+      for (sheet in presentedModals) sheet.dismissNow()
+      presentedModals.clear()
       val transaction = manager.beginTransaction()
       for (screen in screens) {
         val fragment = screen.fragment
@@ -186,6 +218,28 @@ private constructor(
     if (removed) updateScreens()
   }
 
+  // A split sets all the screens of a stack at once, so the stack never shows a step on the way there.
+  // Without the fade, a screen that leaves is free for another stack as soon as this returns.
+  internal fun setScreens(next: List<HybridNavigationScreen>, animated: Boolean) {
+    for (screen in screens) {
+      if (screen in next) continue
+      screen.nativeState.parentReference = null
+      screen.onOptionsChanged = null
+    }
+    screens.clear()
+    screens.addAll(next)
+    for (screen in screens) {
+      screen.nativeState.parentReference = this
+      screen.onOptionsChanged = ::updateHeader
+    }
+    animatesChanges = animated
+    try {
+      updateScreens()
+    } finally {
+      animatesChanges = true
+    }
+  }
+
   // The first screen is always a card, so a modal always has a screen to cover.
   private fun cards() =
     screens.filter { it === screens.first() || it.presentation == ScreenPresentation.CARD }
@@ -200,9 +254,9 @@ private constructor(
       toolbar.visibility = visibility
       androidx.core.view.ViewCompat.requestApplyInsets(container)
     }
-    val canGoBack = cards.size > 1
+    val canGoBack = cards.size > minimumScreens
     val resumed = boundFragment?.lifecycle?.currentState == Lifecycle.State.RESUMED
-    back.isEnabled = resumed && (canGoBack || screen?.onAndroidBackPress != null)
+    back.isEnabled = handlesBack && resumed && (canGoBack || screen?.onAndroidBackPress != null)
     if (canGoBack) {
       toolbar.setNavigationIcon(com.margelo.nitroui.runtime.R.drawable.nitro_arrow_back)
       if (tint != null) toolbar.navigationIcon?.mutate()?.setTint(tint)
@@ -232,6 +286,7 @@ private constructor(
     val expected = cards.map { it.fragment }
     val next = cards.lastOrNull()
     val active = next?.fragment
+    val activeState = if (isCovered) Lifecycle.State.STARTED else Lifecycle.State.RESUMED
     val previous = displayedScreen
     val transaction = manager.beginTransaction()
     transaction.setReorderingAllowed(true)
@@ -241,7 +296,7 @@ private constructor(
       } else {
         null
       }
-    if (content.isAttachedToWindow)
+    if (animatesChanges && content.isAttachedToWindow)
       transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
     for (fragment in manager.fragments) {
       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
@@ -250,7 +305,7 @@ private constructor(
       if (!fragment.isAdded) transaction.add(content.id, fragment)
       if (fragment === active) {
         transaction.show(fragment)
-        transaction.setMaxLifecycle(fragment, Lifecycle.State.RESUMED)
+        transaction.setMaxLifecycle(fragment, activeState)
       } else {
         transaction.hide(fragment)
         transaction.setMaxLifecycle(fragment, Lifecycle.State.STARTED)
@@ -271,7 +326,8 @@ private constructor(
     val modals = screens.filter { it !== screens.first() && it.presentation == ScreenPresentation.MODAL }
     // Each sheet is its own window, so closing one leaves the sheets above it open.
     val closing = presentedModals.filter { it.screen !in modals }
-    for (sheet in closing) sheet.dismiss()
+    // A split moves its inspector out of a sheet without waiting for the sheet to slide away.
+    for (sheet in closing) if (animatesChanges) sheet.dismiss() else sheet.dismissNow()
     presentedModals.removeAll(closing)
     val opening = modals.filter { screen -> presentedModals.none { it.screen === screen } }
     for (screen in opening) {

@@ -1,0 +1,100 @@
+import {
+  StackActions,
+  StackRouter,
+  type CommonNavigationAction,
+  type ParamListBase,
+  type Router,
+  type RouterConfigOptions,
+  type StackActionType,
+  type StackNavigationState,
+  type StackRouterOptions,
+} from '@react-navigation/routers'
+
+type ShowDetailAction = {
+  type: 'SHOW_DETAIL'
+  payload: { name: string; params?: object }
+  source?: string
+  target?: string
+}
+
+type SplitActionType = StackActionType | ShowDetailAction
+
+/** Navigation commands a split navigator adds to those of a stack. */
+export type SplitActionHelpers<ParamList extends ParamListBase> = {
+  /**
+   * Show a screen beside the sidebar, closing the screens opened from it before.
+   *
+   * @param screen Name of the route to show.
+   * @param [params] Params object for the route.
+   */
+  showDetail<RouteName extends keyof ParamList>(
+    ...args: RouteName extends unknown
+      ? undefined extends ParamList[RouteName]
+        ? [screen: RouteName, params?: ParamList[RouteName]]
+        : [screen: RouteName, params: ParamList[RouteName]]
+      : never
+  ): void
+}
+
+const SplitActions = {
+  ...StackActions,
+  showDetail(name: string, params?: object): ShowDetailAction {
+    return { type: 'SHOW_DETAIL', payload: { name: name, params: params } }
+  },
+}
+
+/** A stack router whose first route is the sidebar. */
+export function SplitRouter(options: StackRouterOptions): Router<StackNavigationState<ParamListBase>, CommonNavigationAction | SplitActionType> {
+  const stack = StackRouter(options)
+  // With no initial route named, a stack starts on the navigator's first screen, which is the sidebar.
+  const sidebarStack = StackRouter({})
+  // An initial route, a link, a parent navigator or an action on the sidebar itself can leave the state starting on another screen.
+  // That screen then opens from the sidebar: the one the state had, or a new one.
+  const withSidebar = (state: StackNavigationState<ParamListBase>, config: RouterConfigOptions, previous?: StackNavigationState<ParamListBase>['routes'][number]) => {
+    const first = state.routes[0]
+    if (first === undefined || first.name === config.routeNames[0]) {
+      return state
+    }
+    const sidebar = previous?.name === config.routeNames[0] ? previous : sidebarStack.getInitialState(config).routes[0]
+    if (sidebar === undefined) {
+      return state
+    }
+    return { ...state, index: state.index + 1, routes: [sidebar, ...state.routes] }
+  }
+  return {
+    ...stack,
+    actionCreators: SplitActions,
+    getInitialState(config) {
+      return withSidebar(stack.getInitialState(config), config)
+    },
+    getRehydratedState(partialState, config) {
+      return withSidebar(stack.getRehydratedState(partialState, config), config)
+    },
+    getStateForRouteNamesChange(state, config) {
+      return withSidebar(stack.getStateForRouteNamesChange(state, config), config)
+    },
+    getStateForRouteFocus(state, key) {
+      // The sidebar stays on screen beside a detail, so a navigator inside it must not close that detail.
+      if (state.routes[0]?.key === key) {
+        return state
+      }
+      return stack.getStateForRouteFocus(state, key)
+    },
+    getStateForAction(state, action, configOptions) {
+      if (action.type !== 'SHOW_DETAIL') {
+        const next = stack.getStateForAction(state, action, configOptions)
+        // A stale state gets its sidebar when it is rehydrated.
+        if (next === null || next.stale !== false) {
+          return next
+        }
+        return withSidebar(next, configOptions, state.routes[0])
+      }
+      const sidebar = state.routes[0]
+      if (sidebar === undefined) {
+        return null
+      }
+      const sidebarOnly = { ...state, index: 0, routes: [sidebar] }
+      return stack.getStateForAction(sidebarOnly, StackActions.push(action.payload.name, action.payload.params), configOptions)
+    },
+  }
+}
