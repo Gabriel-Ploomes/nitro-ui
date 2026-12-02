@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react'
-import { NavigationContainer, createSplitNavigator } from 'nitro-ui-navigation'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { NavigationContainer, createSplitNavigator, useSplitView } from 'nitro-ui-navigation'
+import { TapGestureRecognizer, View } from 'nitro-ui-renderer'
 import { Text } from './Text'
 
 type Routes = { Sidebar: undefined; Document: undefined; Edit: undefined; ConfirmDiscard: undefined }
@@ -9,9 +10,30 @@ function Screen({ route }: { route: { name: string } }) {
   return <Text>{'BODY - ' + route.name}</Text>
 }
 
+function Action({ label, onTap }: { label: string; onTap: () => void }) {
+  const tap = useMemo(() => {
+    const gesture = new TapGestureRecognizer()
+    gesture.onTap = onTap
+    return gesture
+  }, [onTap])
+  return <Text layout={{ padding: 18 }} gestureRecognizers={[tap]}>{label}</Text>
+}
+
+function EditScreen() {
+  const { showInspector } = useSplitView()
+  return (
+    <View layout={{ flex: 1 }}>
+      <Text>BODY - Edit</Text>
+      <Action label="Open inspector" onTap={showInspector} />
+    </View>
+  )
+}
+
 export function App({ onReady }: { onReady: () => void }) {
   useLayoutEffect(onReady, [onReady])
   const backAttempts = useRef(0)
+  const [enabled, setEnabled] = useState(true)
+  const inspector = enabled && <Action label="Disable inspector" onTap={() => setEnabled(false)} />
   return (
     <NavigationContainer
       initialState={{ index: 2, routes: [{ name: 'Sidebar' }, { name: 'Document' }, { name: 'Edit' }] }}
@@ -26,7 +48,8 @@ export function App({ onReady }: { onReady: () => void }) {
         <Split.Screen name="Document" component={Screen} />
         <Split.Screen
           name="Edit"
-          component={Screen}
+          component={EditScreen}
+          options={{ inspector, inspectorTitle: 'Inspector details' }}
           listeners={({ navigation }) => ({
             beforeRemove: (event) => {
               event.preventDefault()

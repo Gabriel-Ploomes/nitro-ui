@@ -34,6 +34,15 @@ for (const [name, params] of [['Thread'], ['Home', { id: 'B' }], ['Edit']]) {
 const returnToSidebar = { type: 'NAVIGATE', payload: { name: 'Home', params: { id: 'A' } } }
 const result = router.getStateForAction(state, returnToSidebar, multipleHomes)
 const routes = result.routes.map((route) => route.params?.id ?? route.name)
-assert.deepEqual(routes, ['B', 'Edit', 'A'])
-assert.equal(result.routes[2].key, originalSidebar.key)
+assert.deepEqual(routes, ['A'])
+assert.equal(result.routes[0].key, originalSidebar.key)
 console.log('Route IDs after navigating back to Home(A):', routes)
+
+const homeA = router.getInitialState(multipleHomes)
+const pushHomeB = router.actionCreators.push('Home', { id: 'B' })
+const twoHomes = router.getStateForAction(homeA, pushHomeB, multipleHomes)
+const backToA = router.getStateForAction(twoHomes, returnToSidebar, multipleHomes)
+const compactCase = backToA.routes.map((route) => route.params?.id)
+assert.deepEqual(compactCase, ['B', 'A'])
+assert.equal(backToA.routes[1].key, twoHomes.routes[0].key)
+console.log('Adjacent Home routes: navigating to A from [A, B] leaves', compactCase)

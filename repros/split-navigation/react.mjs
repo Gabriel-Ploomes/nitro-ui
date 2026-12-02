@@ -32,8 +32,13 @@ class NativeSplit {
 }
 
 function Children({ children }) { return children }
+let nativeInspectorVisible
+function SplitHost(props) {
+  nativeInspectorVisible = props.inspectorVisible
+  return props.children
+}
 
-await mock.module(`${navigation}/src/NativeSplitHost.ts`, () => ({ NativeSplitHost: Children }))
+await mock.module(`${navigation}/src/NativeSplitHost.ts`, () => ({ NativeSplitHost: SplitHost }))
 await mock.module(`${navigation}/src/StackScreen.tsx`, () => ({ StackScreen: Children }))
 await mock.module(`${navigation}/src/specs/NavigationSplit.nitro.ts`, () => ({ NavigationSplit: NativeSplit }))
 await mock.module(`${renderer}/src/index.ts`, () => ({ useRootContext: () => nativeParent }))
@@ -108,7 +113,8 @@ assert.equal(after.key, before.key)
 console.log('beforeRemove cancelled the pop. React still focuses', after.name)
 
 let inspectorError
-mount({ options: { inspector: Inspector } }, (error) => { inspectorError = error })
+const inspector = createElement(Inspector)
+mount({ options: { inspector } }, (error) => { inspectorError = error })
 
 assert.equal(inspectorError, undefined)
 assert.equal(inspectorMounted, true)
@@ -124,7 +130,7 @@ const confirmRef = mount({ listeners: ({ navigation }) => ({
 reactRenderer.flushSyncFromReconciler(() => reportNativePop(1))
 const afterPush = confirmRef.getRootState()
 const routeNames = afterPush.routes.map((route) => route.name)
-assert.equal(restores, 0)
+assert.equal(restores, 1)
 console.log('After cancelled pop and confirm push:', routeNames, 'restores:', restores)
 assert.equal(confirmRef.getCurrentRoute().name, 'ConfirmDiscard')
 reactRenderer.flushSyncFromReconciler(() => confirmRef.goBack())
@@ -149,14 +155,38 @@ function DocumentInspector() {
   useState('document')
   return null
 }
+let historyMounted = false
 function HistoryInspector() {
   useSplitView()
   useState('history')
-  useEffect(() => {}, [])
+  useEffect(() => { historyMounted = true }, [])
   return null
 }
-mount({ component: EditScreen, options: { inspector: DocumentInspector } }, (error) => { renderError = error })
+const documentInspector = createElement(DocumentInspector)
+mount({ component: EditScreen, options: { inspector: documentInspector } }, (error) => { renderError = error })
 assert.equal(renderError, undefined)
-reactRenderer.flushSyncFromReconciler(() => editorNavigation.setOptions({ inspector: HistoryInspector }))
-assert.match(renderError?.message, /Rendered more hooks/)
-console.log('Changing inspector on the same Edit route:', renderError.message)
+const historyInspector = createElement(HistoryInspector)
+reactRenderer.flushSyncFromReconciler(() => editorNavigation.setOptions({ inspector: historyInspector }))
+assert.equal(renderError, undefined)
+assert.equal(historyMounted, true)
+console.log('Switching inspector elements mounted HistoryInspector with its different hooks')
+
+let latestSplit
+let navForOption
+function ConditionalEdit({ navigation }) {
+  latestSplit = useSplitView()
+  navForOption = navigation
+  return null
+}
+mount({ component: ConditionalEdit, options: { inspector: documentInspector } }, (error) => { throw error })
+reactRenderer.flushSyncFromReconciler(() => latestSplit.showInspector())
+assert.equal(nativeInspectorVisible, true)
+const enabled = false
+const conditionalInspector = enabled && documentInspector
+reactRenderer.flushSyncFromReconciler(() => navForOption.setOptions({ inspector: conditionalInspector }))
+console.log('Conditional false after opening: native visible', nativeInspectorVisible, 'useSplitView visible', latestSplit.isInspectorVisible)
+assert.equal(nativeInspectorVisible, true)
+assert.equal(latestSplit.isInspectorVisible, true)
+reactRenderer.flushSyncFromReconciler(() => navForOption.setOptions({ inspector: null }))
+assert.equal(nativeInspectorVisible, false)
+console.log('Conditional null after opening: native visible', nativeInspectorVisible)

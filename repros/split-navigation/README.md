@@ -1,10 +1,10 @@
 # Split navigator review reproductions
 
-These fixtures check PR #907 after the follow-up commit `d5f29028`. The [original fixtures](https://github.com/margelo/nitro-ui/tree/7a28ab973915ad9e4a0d4a29ede6c8d7daab12bb/repros/split-navigation) capture the behavior before that commit.
+These fixtures exercise [PR #907 at 36a93a43](https://github.com/margelo/nitro-ui/pull/907/commits/36a93a433cf6dda3dca43a9b6d6e53a85591d9c4). Earlier versions record the [first review](https://github.com/margelo/nitro-ui/tree/7a28ab973915ad9e4a0d4a29ede6c8d7daab12bb/repros/split-navigation) and the [first round of fixes](https://github.com/margelo/nitro-ui/tree/9bd2b35c90fb200c9a2577cce660503d7993aa12/repros/split-navigation).
 
-## Android Back with a discard-confirmation route
+## Android example
 
-This branch starts the example app on Edit with Sidebar and Document underneath. Build the example for a running Android emulator. From a fresh checkout with the Android toolchain configured, run:
+From a fresh checkout with the Android toolchain configured, build the fixture for a running emulator.
 
 ```sh
 git submodule update --init --recursive
@@ -13,17 +13,23 @@ cd apps/example
 bun run android --device <adb-serial> --release
 ```
 
-Open a second terminal and run `adb -s <adb-serial> logcat -s NitroUI:I` to see which route React focuses. Android’s toolbar and the text beginning with `BODY -` show the native screen.
+The example starts on Edit with Sidebar and Document underneath. Both checks below ran on a Pixel 8 emulator with API 35. The screen and its guard are in [SplitBackReview.tsx](../../apps/example/src/SplitBackReview.tsx).
 
-1. Press system Back. Edit prevents removal and stays visible.
-2. Press Back again. This time Edit prevents removal and pushes ConfirmDiscard.
-3. Press Back to dismiss ConfirmDiscard. The native screen reads **Document**. React logs **PR907 React focused: Edit**.
+### Guarded Back with a discard confirmation
 
-The device check used a Pixel 8 emulator on API 35. The relevant screen and listener are in [SplitBackReview.tsx](../../apps/example/src/SplitBackReview.tsx).
+1. Press system Back. The guard keeps Edit visible.
+2. Press Back again. The guard opens ConfirmDiscard.
+3. Press Back to dismiss ConfirmDiscard. The body reads **BODY - Edit**. The React state change logs **PR907 React focused: Edit**, which you can see with `adb -s <adb-serial> logcat -s NitroUI:I`.
+
+### Conditional inspector
+
+1. On Edit, tap **Open inspector**. A sheet titled **Inspector details** opens.
+2. Tap **Disable inspector** inside the sheet. This sets `enabled` to false for an option written as `inspector: enabled && <Action … />`.
+3. The action disappears. The empty sheet stays on screen with its title and drag handle.
 
 ## React and router checks
 
-Run these from the repository root. The React fixture uses the installed reconciler and React Navigation with a stub native host. The router fixture calls the PR’s SplitRouter directly.
+Run these from the repository root. The React fixture uses React Navigation and the reconciler with a stub native host. The router fixture calls the PR's SplitRouter directly. The assertions capture the observed behavior, including the two remaining issues.
 
 ```sh
 bun install --frozen-lockfile --ignore-scripts
@@ -31,18 +37,19 @@ bun repros/split-navigation/react.mjs
 bun repros/split-navigation/router.mjs
 ```
 
-- A plain cancelled pop now calls `restoreScreens()`. A cancellation that pushes a confirmation route makes zero restore calls.
-- A directly supplied inspector with hooks now mounts. Switching an already-mounted inspector to a component with an additional hook via `setOptions` throws “Rendered more hooks than during the previous render.”
-- Changing declarations from Home, Inbox to Inbox, Home now retains a single Inbox with its original key.
-- With the routes Home(A), Thread, Home(B), Edit, navigating to Home(A) produces Home(B), Edit, Home(A). Home(B) takes the sidebar. On `b9719483` this action returned to Home(A) alone.
+- A cancelled pop requests a restore even when its guard pushes a confirmation route. An allowed pop focuses Document with zero restore calls.
+- Swapping two inspector elements with different hooks via `setOptions` mounts the second inspector successfully.
+- With an open inspector, changing the option to `false` keeps both the native visibility prop and `useSplitView().isInspectorVisible` true. Changing it to `null` clears the native visibility prop.
+- Reordering the screen declarations to promote Inbox retains its original key. Navigating to Home(A) from Home(A), Thread, Home(B), Edit returns to the original Home(A) alone.
+- With just Home(A) and Home(B), navigating to Home(A) leaves Home(B) in the sidebar and the original Home(A) in detail. Both Home instances use a `getId` derived from their route params.
 
 ## UIKit Back and sidebar overlay
 
-Use a Mac with Xcode and a booted iOS 26 or newer simulator. The script builds a temporary app from the Swift split host and delegates in this checkout, runs it, prints its observations, and removes it. It uses stand-ins for the bridge types.
+Use a Mac with Xcode and a booted iOS 26 or newer simulator. The script builds a temporary app from this checkout's Swift split host and delegates, runs it, and removes it. It uses stand-ins for the bridge types.
 
 ```sh
 xcrun simctl list devices booted
 repros/split-navigation/run-ios.sh <simulator-udid>
 ```
 
-On an iPhone 17 simulator running iOS 27.0, calling `restoreScreens()` from the native pop callback brought Edit back. Selecting a new detail while the sidebar covered it also hid the overlay, matching UIKit’s `showDetailViewController`.
+On an iPhone 17 simulator running iOS 27.0, calling `restoreScreens()` from the native pop callback brought Edit back. Selecting a detail while the sidebar covered it also hid the overlay, matching UIKit's `showDetailViewController`.
