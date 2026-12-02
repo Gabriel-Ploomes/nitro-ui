@@ -15,7 +15,7 @@ export interface SplitNavigationOptions {
   headerTintColor?: ColorValue
   /**
    * This screen's inspector: a panel about the screen, in a column at the trailing edge, or in a sheet where no column fits.
-   * It renders while the screen is focused and stays hidden until `showInspector()` from {@link useSplitView}.
+   * It renders while the screen is focused, and shows after `showInspector()` from {@link useSplitView}, which keeps it shown for the screens focused later until it is hidden.
    * It is no route, so it can't contain a navigator.
    */
   inspector?: ReactNode

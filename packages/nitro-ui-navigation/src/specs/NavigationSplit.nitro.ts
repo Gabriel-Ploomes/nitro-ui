@@ -73,7 +73,7 @@ export declare class NavigationSplit extends View {
   maximumSidebarWidth: number | undefined
   /** Whether the inspector shows: in a column at the trailing edge, or as a sheet where no column fits. */
   inspectorVisible: boolean
-  /** Observes the user closing the inspector. */
+  /** Observes the inspector closing without React asking: the user closed it, or Android made room for the sidebar. */
   addOnInspectorHiddenListener(listener: () => void): ListenerSubscription
   /** The inspector column's width in points. Unset, the system chooses it. */
   preferredInspectorWidth: number | undefined

@@ -12,11 +12,11 @@ export interface SplitView {
    * Android shows it beside the detail only, and closes the inspector where that leaves the sidebar no room.
    */
   showSidebar: () => void
-  /** Hides the sidebar, which leaves the detail the whole width. It does nothing while `isCollapsed` is `true`. */
+  /** Hides the sidebar, which leaves its width to the detail. It does nothing while `isCollapsed` is `true`. */
   hideSidebar: () => void
   /** Whether the focused screen's inspector shows. It is `false` while that screen has none. */
   isInspectorVisible: boolean
-  /** Shows the focused screen's inspector. It stays shown for the screens focused after it, until it is hidden. While the focused screen has no inspector, it does nothing. */
+  /** Shows the inspector of the screen focused when it is called. It stays shown for the screens focused after it, until it is hidden. If that screen has no inspector, it does nothing. */
   showInspector: () => void
   /** Hides the inspector. */
   hideInspector: () => void
@@ -39,7 +39,7 @@ export function useSplitView(): SplitView {
   return splitView
 }
 
-function shownDisplayMode(displayMode: SplitDisplayMode): Exclude<SplitDisplayMode, 'automatic'> {
+export function shownDisplayMode(displayMode: SplitDisplayMode): Exclude<SplitDisplayMode, 'automatic'> {
   // `automatic` is a preference and not an arrangement, so the native split never reports it.
   return displayMode === 'automatic' ? 'sidebarBesideDetail' : displayMode
 }

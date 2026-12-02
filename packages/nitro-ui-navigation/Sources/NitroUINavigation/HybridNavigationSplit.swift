@@ -14,7 +14,13 @@ private final class SplitColumn {
 
 /// UIKit has no callback for after it changes how the columns are arranged, and every such change lays the split out.
 private final class SplitViewController: UISplitViewController {
+  var onWillAppear: (() -> Void)?
   var onDidLayout: (() -> Void)?
+
+  override func viewWillAppear(_ animated: Bool) {
+    super.viewWillAppear(animated)
+    onWillAppear?()
+  }
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
@@ -48,6 +54,9 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
   private var showsInspectorColumn = false
   private var reportsDisplayModeSoon = false
   private var updatesControllersSoon = false
+  private var updatesInspectorSoon = false
+  // UIKit tells of no change for a split's first layout as it appears, and the window can have another width than the split last had.
+  private var checksCollapsedOnLayout = true
 
   private(set) var isCollapsed: Bool
 
@@ -86,7 +95,7 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
   }
 
   var inspectorVisible = false {
-    didSet { updateInspector() }
+    didSet { updateInspectorSoon() }
   }
 
   var preferredInspectorWidth: Double? {
@@ -120,7 +129,8 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
       splitController.hide(.inspector)
     }
     delegate.onCollapsedChanged = { [weak self] collapsed in self?.setCollapsed(collapsed) }
-    splitController.onDidLayout = { [weak self] in self?.reportDisplayModeSoon() }
+    splitController.onWillAppear = { [weak self] in self?.checksCollapsedOnLayout = true }
+    splitController.onDidLayout = { [weak self] in self?.didLayout() }
     delegate.onDidHideInspector = { [weak self] in self?.didHideInspector() }
     inspectorSheetDelegate.onDidDismiss = { [weak self] _ in self?.didCloseInspector() }
     for column in [primary, secondary, compact, inspector] {
@@ -341,6 +351,7 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
     let stack = isCollapsed ? routes : []
     // Selecting another detail replaces what the column shows. Only a screen pushed above it slides in.
     let keepsRoot = secondary.navigation.viewControllers.first === detail.first
+    let shownDetail = secondary.navigation.topViewController
     let targets = [
       (column: primary, controllers: sidebar, animated: false),
       (column: secondary, controllers: detail, animated: animated && !isCollapsed && keepsRoot),
@@ -359,8 +370,8 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
     for target in targets {
       setControllers(target.controllers, in: target.column, animated: target.animated)
     }
-    // Like UIKit's showDetailViewController, a newly selected detail takes the place of a sidebar that is over it.
-    if animated, !isCollapsed, !details.isEmpty, !keepsRoot, splitController.displayMode == .oneOverSecondary {
+    // Like UIKit's showDetailViewController, a screen newly shown beside the sidebar takes the place of a sidebar that is over it, also one pushed from the sidebar.
+    if animated, !isCollapsed, !details.isEmpty, detail.last !== shownDetail, splitController.displayMode == .oneOverSecondary {
       splitController.hide(.primary)
     }
   }
@@ -388,6 +399,17 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
       } catch {
         UIErrorHandler.report(error)
       }
+    }
+  }
+
+  // React can hide the inspector and show it again in one turn, as when the screen focused next sets its inspector in an effect. The inspector only changes for where that ends.
+  private func updateInspectorSoon() {
+    if updatesInspectorSoon { return }
+    updatesInspectorSoon = true
+    DispatchQueue.main.async { [weak self] in
+      guard let self else { return }
+      updatesInspectorSoon = false
+      updateInspector()
     }
   }
 
@@ -433,6 +455,14 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
         UIErrorHandler.report(error)
       }
     }
+  }
+
+  private func didLayout() {
+    if checksCollapsedOnLayout, isInWindow {
+      checksCollapsedOnLayout = false
+      setCollapsed(splitController.isCollapsed)
+    }
+    reportDisplayModeSoon()
   }
 
   // A layout can be one of several in a row, and React must not change the split in the middle of one.

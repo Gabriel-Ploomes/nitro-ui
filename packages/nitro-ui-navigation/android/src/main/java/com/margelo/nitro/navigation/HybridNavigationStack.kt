@@ -34,6 +34,8 @@ private constructor(
   private var parentController: HybridViewController? = null
   private val screens = mutableListOf<HybridNavigationScreen>()
   private val presentedModals = mutableListOf<ModalSheet>()
+  // A sheet sliding away still holds its screen's fragment until it is gone.
+  private val closingModals = mutableListOf<ModalSheet>()
   private var displayedScreen: HybridNavigationScreen? = null
   private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
 
@@ -127,7 +129,12 @@ private constructor(
       object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(view: View) {
           val fragment = parentController?.fragment ?: return
-          if (fragment.lifecycle !== boundLifecycle) bindActivity()
+          if (fragment.lifecycle === boundLifecycle) return
+          // The sheets closed with the fragment's old child manager, so they open again.
+          displayedScreen = null
+          presentedModals.clear()
+          closingModals.clear()
+          bindActivity()
         }
 
         override fun onViewDetachedFromWindow(view: View) = Unit
@@ -351,8 +358,13 @@ private constructor(
     // A split moves its inspector out of a sheet without waiting for the sheet to slide away.
     for (sheet in closing) if (animatesChanges) sheet.dismiss() else sheet.dismissNow()
     presentedModals.removeAll(closing)
+    closingModals.removeAll { !it.isAdded }
+    if (animatesChanges) closingModals.addAll(closing)
     val opening = modals.filter { screen -> presentedModals.none { it.screen === screen } }
     for (screen in opening) {
+      // A split shows its inspector again in a new sheet, which can only take the screen once the last one has let go of it.
+      for (old in closingModals.filter { it.screen === screen }) old.dismissNow()
+      closingModals.removeAll { it.screen === screen }
       val sheet = ModalSheet()
       sheet.screen = screen
       sheet.onUserDismiss = { didDismissModal(sheet) }

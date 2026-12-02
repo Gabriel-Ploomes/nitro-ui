@@ -217,10 +217,13 @@ private constructor(
   }
 
   // React shows the inspector until it hears here that it closed.
+  // It hears after the call that closed it, in an update of its own, so its state can't end where it started while the inspector is closed.
   private fun closeInspector() {
     inspectorVisible = false
-    val current = inspectorHiddenListeners.toList()
-    for (listener in current) listener.callOnUI()
+    container.post {
+      val current = inspectorHiddenListeners.toList()
+      for (listener in current) listener.callOnUI()
+    }
   }
 
   // One commit can remove a detail and add another, and the split only changes for what is left after it.

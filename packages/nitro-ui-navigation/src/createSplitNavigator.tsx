@@ -15,7 +15,7 @@ import { NavigationSplit, type SplitBehavior, type SplitDisplayMode } from './sp
 import type { SplitNavigationOptions } from './SplitNavigationOptions'
 import type { SplitNavigationProp } from './SplitNavigationProp'
 import { SplitRouter, type SplitActionHelpers } from './SplitRouter'
-import { SplitViewContext, useSplitLayout } from './useSplitView'
+import { shownDisplayMode, SplitViewContext, useSplitLayout } from './useSplitView'
 
 type NavigatorProps = DefaultNavigatorOptions<
   ParamListBase, undefined, StackNavigationState<ParamListBase>,
@@ -30,7 +30,7 @@ type NavigatorProps = DefaultNavigatorOptions<
    * when the user shows or hides the sidebar, when the system rearranges them for a new window size or for the inspector, and after `displayMode` changes.
    * Storing it back into `displayMode` replaces the system's choices with a fixed one.
    */
-  onDisplayModeChange?: (displayMode: SplitDisplayMode) => void
+  onDisplayModeChange?: (displayMode: Exclude<SplitDisplayMode, 'automatic'>) => void
   /** How showing the sidebar affects the detail. Defaults to `automatic`. iOS only. */
   splitBehavior?: SplitBehavior
   /** Whether the navigation bar shows the system button that shows and hides the sidebar. Defaults to `true`. iOS only. */
@@ -52,6 +52,11 @@ type NavigatorProps = DefaultNavigatorOptions<
   placeholder?: ReactNode
 }
 
+// React renders nothing for these, and `enabled && <Pane />` gives one of them while `enabled` is false.
+function isInspector(node: ReactNode) {
+  return node !== undefined && node !== null && typeof node !== 'boolean' && node !== ''
+}
+
 function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDisplayModeChange, splitBehavior = 'automatic', showsSidebarToggle = true, sidebarWidth, minimumSidebarWidth, maximumSidebarWidth, inspectorWidth, minimumDetailWidth, placeholder, ...props }: NavigatorProps) {
   const { state, navigation, descriptors, render } = useNavigationBuilder<
     StackNavigationState<ParamListBase>, StackRouterOptions,
@@ -61,6 +66,8 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   const [split] = useState(() => new NavigationSplit())
   const splitLayout = useSplitLayout(split, collapsed)
   const [showsInspector, setShowsInspector] = useState(false)
+  // The screen that showInspector() was called on, until it is known whether that screen has an inspector.
+  const [inspectorRequest, setInspectorRequest] = useState<{ key: string } | undefined>(undefined)
 
   useLayoutEffect(() => {
     split.attachTo(parent)
@@ -84,7 +91,7 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
 
   useLayoutEffect(() => {
     if (onDisplayModeChange === undefined) return
-    const subscription = split.addOnDisplayModeChangedListener(onDisplayModeChange)
+    const subscription = split.addOnDisplayModeChangedListener((mode) => onDisplayModeChange(shownDisplayMode(mode)))
     return () => { subscription.remove() }
   }, [split, onDisplayModeChange])
 
@@ -96,24 +103,44 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   const focused = state.routes[state.index]
   const focusedDescriptor = focused === undefined ? undefined : descriptors[focused.key]
   const inspector = focusedDescriptor?.options.inspector
-  // React renders nothing for these, and `enabled && <Pane />` gives one of them while `enabled` is false.
-  const hasInspector = inspector !== undefined && inspector !== null && typeof inspector !== 'boolean' && inspector !== ''
-  const isInspectorVisible = showsInspector && hasInspector
-  // Asked for while the focused screen has none, the inspector stays hidden, and doesn't show for a screen focused later either.
-  const hasShownInspector = useRef(false)
+  const hasInspector = isInspector(inspector)
+  const requested = inspectorRequest === undefined ? undefined : descriptors[inspectorRequest.key]
+  const isRequestShown = requested !== undefined && isInspector(requested.options.inspector)
+  const isInspectorVisible = (showsInspector || isRequestShown) && hasInspector
+  const inspectorRoutes = useRef<ReadonlySet<string>>(new Set())
   useLayoutEffect(() => {
-    if (!showsInspector) {
-      hasShownInspector.current = false
-    } else if (hasInspector) {
-      hasShownInspector.current = true
-    } else if (!hasShownInspector.current) {
-      setShowsInspector(false)
+    const keys = state.routes.filter((route) => isInspector(descriptors[route.key]?.options.inspector)).map((route) => route.key)
+    inspectorRoutes.current = new Set(keys)
+  })
+  useLayoutEffect(() => {
+    if (inspectorRequest === undefined) return
+    if (isRequestShown) {
+      setShowsInspector(true)
+      setInspectorRequest(undefined)
+      return
     }
-  }, [showsInspector, hasInspector])
+    // The screen can still set its inspector in a layout effect, which React renders before this runs.
+    queueMicrotask(() => {
+      setInspectorRequest((current) => (current === inspectorRequest ? undefined : current))
+      if (inspectorRoutes.current.has(inspectorRequest.key)) {
+        setShowsInspector(true)
+      }
+    })
+  }, [inspectorRequest, isRequestShown])
   const showSidebar = useCallback(() => split.showSidebar(), [split])
   const hideSidebar = useCallback(() => split.hideSidebar(), [split])
-  const showInspector = useCallback(() => setShowsInspector(true), [])
-  const hideInspector = useCallback(() => setShowsInspector(false), [])
+  // It goes by the screen focused when it is called, also when the same update goes on to another screen.
+  const showInspector = useCallback(() => {
+    const current = navigation.getState()
+    const route = current.routes[current.index]
+    if (route !== undefined) {
+      setInspectorRequest({ key: route.key })
+    }
+  }, [navigation])
+  const hideInspector = useCallback(() => {
+    setInspectorRequest(undefined)
+    setShowsInspector(false)
+  }, [])
   const splitView = useMemo(() => ({
     isCollapsed: splitLayout.isCollapsed,
     displayMode: splitLayout.displayMode,
@@ -152,11 +179,11 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   }
   const inspectorTitle = focusedDescriptor?.options.inspectorTitle ?? ''
   // The native host takes the screen shown in place of a detail first and the inspector second, so both come before the routes.
-  // The first keeps its bar, because the system button that brings a hidden sidebar back goes there.
+  // The first shows its bar like the sidebar does, because the system button that brings a hidden sidebar back goes there. The inspector takes the tint of the screen it is about.
   const content = (
     <NativeSplitHost split={split} collapsed={collapsed} displayMode={displayMode} splitBehavior={splitBehavior} showsSidebarToggle={showsSidebarToggle} sidebarWidth={sidebarWidth} minimumSidebarWidth={minimumSidebarWidth} maximumSidebarWidth={maximumSidebarWidth} inspectorVisible={isInspectorVisible} inspectorWidth={inspectorWidth} minimumDetailWidth={minimumDetailWidth} layout={{ flex: 1 }}>
-      <StackScreen key="placeholder" title="" headerShown={true} headerTintColor={undefined} presentation="card" sharedElementId={undefined} sheetAllowedDetents={undefined} sheetInitialDetentIndex={undefined} sheetGrabberVisible={undefined} sheetCornerRadius={undefined} tabBarImage={undefined} tabBarSFSymbol={undefined} tabBarBadge={undefined}>{placeholderContent}</StackScreen>
-      <StackScreen key="inspector" title={inspectorTitle} headerShown={true} headerTintColor={undefined} presentation="modal" sharedElementId={undefined} sheetAllowedDetents={undefined} sheetInitialDetentIndex={undefined} sheetGrabberVisible={undefined} sheetCornerRadius={undefined} tabBarImage={undefined} tabBarSFSymbol={undefined} tabBarBadge={undefined}>{inspectorContent}</StackScreen>
+      <StackScreen key="placeholder" title="" headerShown={sidebarDescriptor?.options.headerShown ?? true} headerTintColor={sidebarDescriptor?.options.headerTintColor} presentation="card" sharedElementId={undefined} sheetAllowedDetents={undefined} sheetInitialDetentIndex={undefined} sheetGrabberVisible={undefined} sheetCornerRadius={undefined} tabBarImage={undefined} tabBarSFSymbol={undefined} tabBarBadge={undefined}>{placeholderContent}</StackScreen>
+      <StackScreen key="inspector" title={inspectorTitle} headerShown={true} headerTintColor={focusedDescriptor?.options.headerTintColor} presentation="modal" sharedElementId={undefined} sheetAllowedDetents={undefined} sheetInitialDetentIndex={undefined} sheetGrabberVisible={undefined} sheetCornerRadius={undefined} tabBarImage={undefined} tabBarSFSymbol={undefined} tabBarBadge={undefined}>{inspectorContent}</StackScreen>
       {screens}
     </NativeSplitHost>
   )

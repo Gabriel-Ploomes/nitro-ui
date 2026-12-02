@@ -37,7 +37,7 @@ A stack screen can set `onAndroidBackPress` to handle system Back while it is fo
 
 ## Split view
 
-`createSplitNavigator` shows its first route as a sidebar and the routes opened from it beside it when the window is wide enough, such as an iPad, an open iPhone Duo or an unfolded Android foldable. On a narrow window every route is on one stack. The router is a stack with one extra action: `navigation.showDetail` closes the screens above the sidebar and pushes one. Folding or resizing rearranges the same routes, so screens keep their state.
+`createSplitNavigator` shows its first route as a sidebar and the routes opened from it beside it when the window is wide enough, such as an iPad, an open iPhone Duo or an unfolded Android foldable. On a narrow window every route is on one stack. The router is a stack with one extra action: `navigation.showDetail` closes the screens above the sidebar and pushes one, or keeps the one already open for the same id. Folding or resizing rearranges the same routes, so screens keep their state.
 
 A screen can also have an inspector, a panel about it that it sets with the `inspector` option and shows with `useSplitView().showInspector()`. The inspector takes a column at the trailing edge when there is room, and opens as a sheet when there is not.
 
