@@ -8,7 +8,6 @@ import meadow from './assets/images/blur-meadow.jpg'
 
 const android = Platform.OS === 'android'
 const colors = ['#2455d9', '#d12563', '#6636bd', '#047c85', '#ba5424']
-const barBlur: BlurGradient = { axis: 'vertical', startRadius: 0, endRadius: 28 }
 const photoBlur: BlurGradient = { axis: 'vertical', startRadius: 0, endRadius: 24 }
 
 export function BlurScreen() {
@@ -25,7 +24,6 @@ export function BlurScreen() {
     recognizer.onTap = () => setShowPhoto((current) => !current)
     return recognizer
   }, [])
-
   return (
     <View
       layout={{
@@ -39,7 +37,7 @@ export function BlurScreen() {
     >
       <View layout={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
         <Text layout={{ flexShrink: 1 }} fontSize={20} fontWeight="bold" color="#142450">
-          {showPhoto ? 'Progressive blur' : 'Scroll behind the tab bar'}
+          {showPhoto ? 'Blur over a photo' : 'Scroll behind the tab bar'}
         </Text>
         <Text
           gestureRecognizers={[toggleBlur]}
@@ -60,10 +58,10 @@ export function BlurScreen() {
           fontSize={14}
           fontWeight="semibold"
         >
-          {showPhoto ? 'Show scroll example' : 'Show progressive blur'}
+          {showPhoto ? 'Show scroll example' : 'Show photo example'}
         </Text>
       )}
-      {showPhoto ? <ProgressivePhoto enabled={enabled} /> : <ScrollExample enabled={enabled} />}
+      {showPhoto ? <PhotoExample enabled={enabled} /> : <ScrollExample enabled={enabled} />}
     </View>
   )
 }
@@ -71,7 +69,7 @@ export function BlurScreen() {
 function ScrollExample({ enabled }: { enabled: boolean }) {
   return (
     <Blur.Root layout={{ flex: 1, overflow: 'hidden' }} style={{ background: '#e5eaff', cornerRadius: 16 }}>
-      <Blur.Background>
+      <Blur.Background style={{ background: '#e5eaff' }}>
         <ScrollView layout={{ flex: 1 }} showsVerticalScrollIndicator={false}>
           <ScrollViewContent layout={{ gap: 7, padding: 8, paddingBottom: 92 }}>
             {Array.from({ length: 32 }, (_, index) => (
@@ -90,7 +88,7 @@ function ScrollExample({ enabled }: { enabled: boolean }) {
       <Blur.Foreground
         isUserInteractionEnabled={false}
         material={enabled ? 'systemChromeMaterialDark' : 'none'}
-        android={{ radius: enabled ? barBlur : 0 }}
+        android={{ radius: enabled ? 20 : 0 }}
         layout={{
           position: 'absolute', left: 8, right: 8, bottom: 8, height: 62,
           flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', overflow: 'hidden',
@@ -105,7 +103,15 @@ function ScrollExample({ enabled }: { enabled: boolean }) {
   )
 }
 
-function ProgressivePhoto({ enabled }: { enabled: boolean }) {
+function PhotoExample({ enabled }: { enabled: boolean }) {
+  const [progressive, setProgressive] = useState(true)
+  const toggleProgressive = useMemo(() => {
+    const recognizer = new TapGestureRecognizer()
+    recognizer.onTap = () => setProgressive((current) => !current)
+    return recognizer
+  }, [])
+  const radius = progressive ? photoBlur : 20
+
   return (
     <>
       <Blur.Root
@@ -117,11 +123,25 @@ function ProgressivePhoto({ enabled }: { enabled: boolean }) {
         </Blur.Background>
         <Blur.Foreground
           isUserInteractionEnabled={false}
-          android={{ radius: enabled ? photoBlur : 0 }}
+          android={{ radius: enabled ? radius : 0 }}
           layout={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}
         />
       </Blur.Root>
-      <Text color="#25356c" fontSize={14}>0 dp at the top, 24 dp at the bottom</Text>
+      <View layout={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+        <Text layout={{ flexShrink: 1 }} color="#25356c" fontSize={14}>
+          {progressive ? '0 dp at the top, 24 dp at the bottom' : '20 dp across the photo'}
+        </Text>
+        <Text
+          gestureRecognizers={[toggleProgressive]}
+          layout={{ paddingVertical: 7, paddingHorizontal: 10, overflow: 'hidden' }}
+          style={{ background: '#e5eaff', cornerRadius: 9 }}
+          color="#193384"
+          fontSize={13}
+          fontWeight="semibold"
+        >
+          {progressive ? 'Progressive' : 'Uniform'}
+        </Text>
+      </View>
     </>
   )
 }

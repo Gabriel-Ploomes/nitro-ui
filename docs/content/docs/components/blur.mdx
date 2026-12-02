@@ -60,6 +60,6 @@ On Android, set `android.radius` to a number in dp for uniform blur, or give it 
 />
 ```
 
-Use a radius of zero or omit `android` to turn off Android blur. Uniform blur uses a GPU effect from API 31 and progressive blur from API 33. Android API 26 and later use an asynchronous CPU fallback where the GPU effect is unavailable. The fallback can trail moving content on older devices. Separately composited views such as `SurfaceView` fall outside the captured background.
+Use a radius of zero or omit `android` to turn off Android blur. Uniform blur uses a GPU effect from API 31 and progressive blur from API 33. Where these GPU effects are unavailable, Android API 26 and later use a CPU fallback that updates the blur on the UI thread before drawing the same frame. Set `android.legacyRendering` to `'async'` to filter the capture on a worker. With this setting the blur can trail moving content. Separately composited views such as `SurfaceView` fall outside the captured background.
 
 For rounded edges, set `style.cornerRadius` and `layout.overflow: 'hidden'` on the foreground. Use a translucent `style.background` to tint the result. [ScrollView](/docs/components/scroll-view) · [Layout properties](/docs/layout#layout-properties)

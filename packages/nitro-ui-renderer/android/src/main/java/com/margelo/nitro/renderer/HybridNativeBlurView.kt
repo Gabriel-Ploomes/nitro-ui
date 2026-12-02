@@ -21,9 +21,9 @@ private constructor(
 ) : HybridNativeBlurViewSpec(), NativeView, ViewOperations by nativeState {
   override var material: BlurMaterial? = BlurMaterial.SYSTEMMATERIAL
 
-  override fun setAndroidBlur(target: HybridNativeBlurTargetViewSpec?, radii: BlurRadii?) {
+  override fun setAndroidBlur(target: HybridNativeBlurTargetViewSpec?, radii: BlurRadii?, synchronous: Boolean) {
     val source = (target as? HybridNativeBlurTargetView)?.nativeState?.view as? BlurTargetGroup
-    blurView.setBlur(source, radii)
+    blurView.setBlur(source, radii, synchronous)
   }
 
   init {
@@ -41,6 +41,7 @@ private constructor(
 private class BlurGroup(context: Context) : NitroViewGroup(context) {
   private var target: WeakReference<BlurTargetGroup>? = null
   private var radii: BlurRadii? = null
+  private var synchronous = true
   private var hardware: HardwareBackdropRenderer? = null
   private var legacy: LegacyBackdropRenderer? = null
   private var observer: ViewTreeObserver? = null
@@ -61,7 +62,7 @@ private class BlurGroup(context: Context) : NitroViewGroup(context) {
       }
       else -> {
         val backdrop = legacy ?: LegacyBackdropRenderer(this).also { legacy = it }
-        backdrop.request(source, this, options)
+        backdrop.request(source, this, options, synchronous)
       }
     }
     true
@@ -71,13 +72,17 @@ private class BlurGroup(context: Context) : NitroViewGroup(context) {
     setWillNotDraw(false)
   }
 
-  fun setBlur(source: BlurTargetGroup?, options: BlurRadii?) {
-    if (target?.get() === source && radii == options) return
-    target = source?.let { WeakReference(it) }
-    radii = options
-    legacy?.clear()
-    hardware = null
-    updateObserver()
+  fun setBlur(source: BlurTargetGroup?, options: BlurRadii?, synchronous: Boolean) {
+    val sourceChanged = target?.get() !== source || radii != options
+    if (!sourceChanged && this.synchronous == synchronous) return
+    this.synchronous = synchronous
+    if (sourceChanged) {
+      target = source?.let { WeakReference(it) }
+      radii = options
+      legacy?.clear()
+      hardware = null
+      updateObserver()
+    }
     invalidate()
   }
 

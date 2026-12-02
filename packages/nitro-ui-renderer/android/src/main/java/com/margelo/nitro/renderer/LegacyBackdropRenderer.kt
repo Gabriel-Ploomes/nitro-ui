@@ -11,10 +11,12 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.View
 import java.lang.ref.WeakReference
+import java.util.Arrays
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
 internal class LegacyBackdropRenderer(view: View) {
@@ -24,11 +26,13 @@ internal class LegacyBackdropRenderer(view: View) {
   private val inverse = Matrix()
   private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
   private val destination = RectF()
+  private val sourceBounds = RectF()
   private val retry = Runnable { owner.get()?.invalidate() }
   private var previousSource: WeakReference<BlurTargetGroup>? = null
   private var previousRevision = 0
   private var nextCaptureAt = 0L
   private var capturing = false
+  private var synchronous = true
   private var generation = 0L
   private var frame: Frame? = null
   private var published: Frame? = null
@@ -40,11 +44,20 @@ internal class LegacyBackdropRenderer(view: View) {
     previousSource = null
     published = null
     frame = null
+    nextCaptureAt = 0L
     owner.get()?.removeCallbacks(retry)
     return hadOutput
   }
 
-  fun request(source: BlurTargetGroup, blur: View, parameters: BackdropParameters) {
+  fun request(source: BlurTargetGroup, blur: View, parameters: BackdropParameters, synchronous: Boolean) {
+    if (this.synchronous != synchronous) {
+      this.synchronous = synchronous
+      generation++
+      // An in-flight worker still owns its capture. Keep displaying the last completed frame.
+      frame = null
+      nextCaptureAt = 0L
+      blur.removeCallbacks(retry)
+    }
     if (capturing) return
     if (!backdropTransform(source, blur, transform, inverse)) {
       if (clear()) blur.invalidate()
@@ -56,7 +69,7 @@ internal class LegacyBackdropRenderer(view: View) {
       return
     }
     val now = SystemClock.uptimeMillis()
-    if (now < nextCaptureAt) {
+    if (!synchronous && now < nextCaptureAt) {
       blur.removeCallbacks(retry)
       blur.postDelayed(retry, nextCaptureAt - now)
       return
@@ -66,6 +79,12 @@ internal class LegacyBackdropRenderer(view: View) {
     previousTransform.set(transform)
     val next = if (previous?.parameters == parameters) previous else Frame(parameters)
     frame = next
+    sourceBounds.set(0f, 0f, source.width.toFloat(), source.height.toFloat())
+    if (transform.mapRect(sourceBounds)) {
+      next.sourceBounds.set(sourceBounds)
+    } else {
+      next.sourceBounds.setEmpty()
+    }
     val canvas = next.canvas
     next.capture.eraseColor(Color.TRANSPARENT)
     val save = canvas.save()
@@ -83,6 +102,12 @@ internal class LegacyBackdropRenderer(view: View) {
     } finally {
       canvas.restoreToCount(save)
     }
+    if (synchronous) {
+      next.filter()
+      publish(next)
+      blur.invalidate()
+      return
+    }
     nextCaptureAt = now + CAPTURE_INTERVAL_MS
     val token = generation
     capturing = true
@@ -92,10 +117,7 @@ internal class LegacyBackdropRenderer(view: View) {
         capturing = false
         val view = owner.get()
         if (view?.isAttachedToWindow == true) {
-          if (generation == token) {
-            next.output.setPixels(next.pixels, 0, next.width, 0, 0, next.width, next.height)
-            published = next
-          }
+          if (generation == token) publish(next)
           view.invalidate()
         }
       }
@@ -112,6 +134,11 @@ internal class LegacyBackdropRenderer(view: View) {
     canvas.drawBitmap(frame.output, null, destination, paint)
   }
 
+  private fun publish(frame: Frame) {
+    frame.output.setPixels(frame.pixels, 0, frame.width, 0, 0, frame.width, frame.height)
+    published = frame
+  }
+
   private class Frame(val parameters: BackdropParameters) {
     val scale = maxOf(2f, (maxOf(parameters.width, parameters.height) + parameters.maximumRadius * 4f) / 320f)
     val padding = ceil(parameters.maximumRadius * 2f / scale).toInt()
@@ -121,22 +148,51 @@ internal class LegacyBackdropRenderer(view: View) {
     val output: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(capture)
     val pixels = IntArray(width * height)
-    private val intermediate = IntArray(width * height)
+    val sourceBounds = RectF()
     private val vertical = parameters.axis == BlurAxis.VERTICAL
     private val gradient = if (vertical) height else width
     private val extent = if (vertical) parameters.height else parameters.width
-    private val radii = IntArray(gradient) { coordinate ->
+    private val sigmas = FloatArray(gradient) { coordinate ->
       val fraction = ((coordinate + 0.5f - padding) * scale / extent).coerceIn(0f, 1f)
       val radius = parameters.start + (parameters.end - parameters.start) * fraction
-      // Match the standard deviation of the shader's truncated Gaussian with one box pass.
-      (radius * 0.58f / scale).roundToInt()
+      radius * 0.36f / scale
     }
-    private val filter = BackdropBoxBlur(maxOf(width, height))
-
     fun filter() {
       capture.getPixels(pixels, 0, width, 0, 0, width, height)
-      filter.pass(pixels, intermediate, width, height, vertical, radii, varyAlongLine = true)
-      filter.pass(intermediate, pixels, width, height, !vertical, radii, varyAlongLine = false)
+      extendEdges()
+      BackdropBoxBlur.filter(pixels, width, height, sigmas, vertical)
+    }
+
+    private fun extendEdges() {
+      if (sourceBounds.isEmpty) return
+      // Only extend edges at or beyond the visible blur. Keep actual transparency inside it.
+      val extendLeft = sourceBounds.left <= 0f
+      val extendRight = sourceBounds.right >= parameters.width
+      val extendTop = sourceBounds.top <= 0f
+      val extendBottom = sourceBounds.bottom >= parameters.height
+      val left = (ceil(sourceBounds.left / scale).toInt() + padding).coerceIn(0, width)
+      val right = (floor(sourceBounds.right / scale).toInt() + padding).coerceIn(0, width)
+      val top = (ceil(sourceBounds.top / scale).toInt() + padding).coerceIn(0, height)
+      val bottom = (floor(sourceBounds.bottom / scale).toInt() + padding).coerceIn(0, height)
+      if (left >= right || top >= bottom) return
+
+      for (y in top until bottom) {
+        val offset = y * width
+        if (extendLeft) Arrays.fill(pixels, offset, offset + left, pixels[offset + left])
+        if (extendRight) Arrays.fill(pixels, offset + right, offset + width, pixels[offset + right - 1])
+      }
+      val first = if (extendLeft) 0 else left
+      val length = (if (extendRight) width else right) - first
+      if (extendTop) {
+        for (y in 0 until top) {
+          System.arraycopy(pixels, top * width + first, pixels, y * width + first, length)
+        }
+      }
+      if (extendBottom) {
+        for (y in bottom until height) {
+          System.arraycopy(pixels, (bottom - 1) * width + first, pixels, y * width + first, length)
+        }
+      }
     }
   }
 

@@ -19,6 +19,8 @@
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 #include <NitroModules/JSIConverter+JHybridObject.hpp>
 #include <NitroUIRenderer/private/JBlurRadii.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <NitroUIRenderer/private/JHybridNativeBlurViewSpec.hpp>
 #include <memory>
 // Forward declaration of `JHybridNativeBlurViewSpec` to properly resolve imports.
@@ -74,7 +76,7 @@ namespace margelo::nitro::renderer {
 
   public:
     // Methods
-    void setAndroidBlur(const jni::local_ref<JOptional<JHybridNativeBlurTargetViewSpecJavaPart>>& target, const jni::local_ref<JOptional<JBlurRadii>>& radii);
+    void setAndroidBlur(const jni::local_ref<JOptional<JHybridNativeBlurTargetViewSpecJavaPart>>& target, const jni::local_ref<JOptional<JBlurRadii>>& radii, jboolean synchronous);
 
   public:
     // Constructor and static members

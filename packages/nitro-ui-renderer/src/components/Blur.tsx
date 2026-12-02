@@ -14,12 +14,14 @@ export type BlurMaterial = UIKitBlurMaterial | 'none'
 export interface AndroidBlurOptions {
   /** A uniform or linearly varying radius in dp. */
   radius: number | BlurGradient
+  /** CPU fallback scheduling. Defaults to 'sync'. */
+  legacyRendering?: 'async' | 'sync'
 }
 
 export interface BlurForegroundProps extends SharedViewProps {
   /** The UIKit material on iOS. Defaults to `'systemMaterial'`. Use `'none'` to disable it. */
   material?: BlurMaterial
-  /** Android blur radius for the background in the same Blur.Root. */
+  /** Settings for blurring the background in the same Blur.Root on Android. */
   android?: AndroidBlurOptions
 }
 
@@ -44,7 +46,7 @@ const ForegroundHost = registerView('Blur.Foreground', () => new NativeBlurView(
   },
   android: (view, options) => {
     if (options == null) {
-      view.setAndroidBlur(undefined, undefined)
+      view.setAndroidBlur(undefined, undefined, true)
       return
     }
     const radius = options.radius
@@ -58,7 +60,7 @@ const ForegroundHost = registerView('Blur.Foreground', () => new NativeBlurView(
       || radii.startRadius < 0 || radii.endRadius < 0) {
       throw new RangeError('Blur radii must be finite non-negative numbers.')
     }
-    view.setAndroidBlur(options.target ?? undefined, radii)
+    view.setAndroidBlur(options.target ?? undefined, radii, options.legacyRendering !== 'async')
   },
 })
 
@@ -84,7 +86,7 @@ function Background({ layout, ...props }: BlurBackgroundProps) {
 function Foreground({ android, ...props }: BlurForegroundProps & RefAttributes<NativeBlurView>) {
   const scope = useContext(BlurRootContext)
 
-  return <ForegroundHost {...props} android={android && { radius: android.radius, target: scope?.target ?? null }} />
+  return <ForegroundHost {...props} android={android && { ...android, target: scope?.target ?? null }} />
 }
 
 export const Blur = {

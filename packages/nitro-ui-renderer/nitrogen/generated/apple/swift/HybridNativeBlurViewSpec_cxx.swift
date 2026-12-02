@@ -144,9 +144,9 @@ public final class HybridNativeBlurViewSpec_cxx: HybridViewSpec_cxx {
 
   // Methods
 
-  public final func setAndroidBlur(target: HybridNativeBlurTargetViewSpec_cxx?, radii: BlurRadii?) -> bridge.Result_void {
+  public final func setAndroidBlur(target: HybridNativeBlurTargetViewSpec_cxx?, radii: BlurRadii?, synchronous: Bool) -> bridge.Result_void {
     do {
-      try __implementation.setAndroidBlur(target: target.map { $0.getHybridNativeBlurTargetViewSpec() }, radii: radii)
+      try __implementation.setAndroidBlur(target: target.map { $0.getHybridNativeBlurTargetViewSpec() }, radii: radii, synchronous: synchronous)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

@@ -11,5 +11,5 @@ export * from '#nitro/NativeBlurView'
 export declare class NativeBlurView extends View {
   public constructor()
   material: BlurMaterial | undefined
-  setAndroidBlur(target: NativeBlurTargetView | undefined, radii: BlurRadii | undefined): void
+  setAndroidBlur(target: NativeBlurTargetView | undefined, radii: BlurRadii | undefined, synchronous: boolean): void
 }

@@ -16,7 +16,7 @@ final class HybridNativeBlurView: HybridNativeBlurViewSpec {
     }
   }
 
-  func setAndroidBlur(target: (any HybridNativeBlurTargetViewSpec)?, radii: BlurRadii?) throws {}
+  func setAndroidBlur(target: (any HybridNativeBlurTargetViewSpec)?, radii: BlurRadii?, synchronous: Bool) throws {}
 
   private(set) var backgroundColor: Double?
 
