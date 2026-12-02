@@ -1,6 +1,6 @@
 # Split navigator review reproductions
 
-These fixtures exercise [PR #907 at 36a93a43](https://github.com/margelo/nitro-ui/pull/907/commits/36a93a433cf6dda3dca43a9b6d6e53a85591d9c4). Earlier versions record the [first review](https://github.com/margelo/nitro-ui/tree/7a28ab973915ad9e4a0d4a29ede6c8d7daab12bb/repros/split-navigation) and the [first round of fixes](https://github.com/margelo/nitro-ui/tree/9bd2b35c90fb200c9a2577cce660503d7993aa12/repros/split-navigation).
+These fixtures exercise [PR #907 at 0c1d8cfc](https://github.com/margelo/nitro-ui/commit/0c1d8cfc1b8f000da496f63a97223cef39ffb514). The [previous fixtures](https://github.com/margelo/nitro-ui/tree/3142033bb338c4621b9114c8f7dacd8db697a47c/repros/split-navigation) record the results on `36a93a43`.
 
 ## Android example
 
@@ -13,7 +13,7 @@ cd apps/example
 bun run android --device <adb-serial> --release
 ```
 
-The example starts on Edit with Sidebar and Document underneath. Both checks below ran on a Pixel 8 emulator with API 35. The screen and its guard are in [SplitBackReview.tsx](../../apps/example/src/SplitBackReview.tsx).
+The example starts on Edit with Sidebar and Document underneath. These checks ran on a Pixel 8 emulator with API 35. The screen and its guard are in [SplitBackReview.tsx](../../apps/example/src/SplitBackReview.tsx).
 
 ### Guarded Back with a discard confirmation
 
@@ -25,7 +25,14 @@ The example starts on Edit with Sidebar and Document underneath. Both checks bel
 
 1. On Edit, tap **Open inspector**. A sheet titled **Inspector details** opens.
 2. Tap **Disable inspector** inside the sheet. This sets `enabled` to false for an option written as `inspector: enabled && <Action … />`.
-3. The action disappears. The empty sheet stays on screen with its title and drag handle.
+3. The sheet closes and **BODY - Edit** is visible again.
+
+### Inspector requested on a screen without one
+
+1. Relaunch the app to start on Edit with the inspector enabled and closed.
+2. Press Back twice to reach ConfirmDiscard. This screen has no inspector.
+3. Tap **Request inspector and go back**. The tap calls `showInspector()` and then `navigation.goBack()` in the same handler.
+4. Edit’s **Inspector details** sheet opens. The [documented behavior](https://github.com/margelo/nitro-ui/blob/0c1d8cfc1b8f000da496f63a97223cef39ffb514/packages/nitro-ui-navigation/src/useSplitView.ts#L19) says the request does nothing while the focused screen has no inspector.
 
 ## React and router checks
 
@@ -39,9 +46,11 @@ bun repros/split-navigation/router.mjs
 
 - A cancelled pop requests a restore even when its guard pushes a confirmation route. An allowed pop focuses Document with zero restore calls.
 - Swapping two inspector elements with different hooks via `setOptions` mounts the second inspector successfully.
-- With an open inspector, changing the option to `false` keeps both the native visibility prop and `useSplitView().isInspectorVisible` true. Changing it to `null` clears the native visibility prop.
+- With an open inspector, changing the option to `false` clears both the native visibility prop and `useSplitView().isInspectorVisible`.
 - Reordering the screen declarations to promote Inbox retains its original key. Navigating to Home(A) from Home(A), Thread, Home(B), Edit returns to the original Home(A) alone.
-- With just Home(A) and Home(B), navigating to Home(A) leaves Home(B) in the sidebar and the original Home(A) in detail. Both Home instances use a `getId` derived from their route params.
+- With adjacent Home(A) and Home(B) routes, navigating to Home(A) also returns to the original A alone.
+- With those same two routes, explicitly resetting to `[Home(B), Home(A)]` with their existing keys returns `[Home(A)]`. The previous PR head honored the requested order.
+- Calling `showInspector()` and `goBack()` in one handler on ConfirmDiscard sets the native visibility prop to true on Edit.
 
 ## UIKit Back and sidebar overlay
 

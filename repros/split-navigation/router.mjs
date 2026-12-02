@@ -43,6 +43,13 @@ const pushHomeB = router.actionCreators.push('Home', { id: 'B' })
 const twoHomes = router.getStateForAction(homeA, pushHomeB, multipleHomes)
 const backToA = router.getStateForAction(twoHomes, returnToSidebar, multipleHomes)
 const compactCase = backToA.routes.map((route) => route.params?.id)
-assert.deepEqual(compactCase, ['B', 'A'])
-assert.equal(backToA.routes[1].key, twoHomes.routes[0].key)
+assert.deepEqual(compactCase, ['A'])
+assert.equal(backToA.routes[0].key, twoHomes.routes[0].key)
 console.log('Adjacent Home routes: navigating to A from [A, B] leaves', compactCase)
+
+const [a, b] = twoHomes.routes
+const reset = { type: 'RESET', payload: { index: 1, routes: [b, a] } }
+const afterReset = router.getStateForAction(twoHomes, reset, multipleHomes)
+const resetIds = afterReset.routes.map((route) => route.params.id)
+assert.deepEqual(resetIds, ['A'])
+console.log('Resetting to [B, A] with both existing route keys leaves', resetIds)

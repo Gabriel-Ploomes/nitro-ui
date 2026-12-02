@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { NavigationContainer, createSplitNavigator, useSplitView } from 'nitro-ui-navigation'
+import { NavigationContainer, createSplitNavigator, useNavigation, useSplitView, type SplitNavigationProp } from 'nitro-ui-navigation'
 import { TapGestureRecognizer, View } from 'nitro-ui-renderer'
 import { Text } from './Text'
 
@@ -25,6 +25,21 @@ function EditScreen() {
     <View layout={{ flex: 1 }}>
       <Text>BODY - Edit</Text>
       <Action label="Open inspector" onTap={showInspector} />
+    </View>
+  )
+}
+
+function ConfirmScreen() {
+  const { showInspector } = useSplitView()
+  const navigation = useNavigation<SplitNavigationProp<Routes>>()
+  function finish() {
+    showInspector()
+    navigation.goBack()
+  }
+  return (
+    <View layout={{ flex: 1 }}>
+      <Text>BODY - ConfirmDiscard</Text>
+      <Action label="Request inspector and go back" onTap={finish} />
     </View>
   )
 }
@@ -59,7 +74,7 @@ export function App({ onReady }: { onReady: () => void }) {
             },
           })}
         />
-        <Split.Screen name="ConfirmDiscard" component={Screen} />
+        <Split.Screen name="ConfirmDiscard" component={ConfirmScreen} />
       </Split.Navigator>
     </NavigationContainer>
   )

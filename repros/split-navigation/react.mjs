@@ -82,13 +82,13 @@ const reactRenderer = createReconciler({
   waitForCommitToBeReady: () => null,
 })
 
-function mount(editProps, onError) {
+function mount(editProps, onError, confirmProps = {}) {
   const ref = createNavigationContainerRef()
   const root = reactRenderer.createContainer({}, 1, null, false, false, '', onError, onError, onError, () => {}, null)
   const sidebar = createElement(Split.Screen, { name: 'Sidebar', component: EmptyScreen })
   const document = createElement(Split.Screen, { name: 'Document', component: EmptyScreen })
   const edit = createElement(Split.Screen, { name: 'Edit', component: EmptyScreen, ...editProps })
-  const confirm = createElement(Split.Screen, { name: 'ConfirmDiscard', component: EmptyScreen })
+  const confirm = createElement(Split.Screen, { name: 'ConfirmDiscard', component: EmptyScreen, ...confirmProps })
   const navigator = createElement(Split.Navigator, null, sidebar, document, edit, confirm)
   const initialState = { index: 2, routes: [{ name: 'Sidebar' }, { name: 'Document' }, { name: 'Edit' }] }
   const tree = createElement(BaseNavigationContainer, { ref: ref, initialState: initialState }, navigator)
@@ -185,8 +185,27 @@ const enabled = false
 const conditionalInspector = enabled && documentInspector
 reactRenderer.flushSyncFromReconciler(() => navForOption.setOptions({ inspector: conditionalInspector }))
 console.log('Conditional false after opening: native visible', nativeInspectorVisible, 'useSplitView visible', latestSplit.isInspectorVisible)
-assert.equal(nativeInspectorVisible, true)
-assert.equal(latestSplit.isInspectorVisible, true)
+assert.equal(nativeInspectorVisible, false)
+assert.equal(latestSplit.isInspectorVisible, false)
 reactRenderer.flushSyncFromReconciler(() => navForOption.setOptions({ inspector: null }))
 assert.equal(nativeInspectorVisible, false)
 console.log('Conditional null after opening: native visible', nativeInspectorVisible)
+
+let confirmSplit
+let confirmNavigation
+function ConfirmScreen({ navigation }) {
+  confirmSplit = useSplitView()
+  confirmNavigation = navigation
+  return null
+}
+const batchedRef = mount({ options: { inspector: documentInspector } }, (error) => { throw error }, { component: ConfirmScreen })
+reactRenderer.flushSyncFromReconciler(() => batchedRef.navigate('ConfirmDiscard'))
+assert.equal(nativeInspectorVisible, false)
+reactRenderer.flushSyncFromReconciler(() => {
+  confirmSplit.showInspector()
+  confirmNavigation.goBack()
+})
+const backOnEdit = batchedRef.getCurrentRoute()
+assert.equal(backOnEdit.name, 'Edit')
+assert.equal(nativeInspectorVisible, true)
+console.log('Requesting an inspector on ConfirmDiscard and returning to Edit in the same handler opens the inspector on Edit')
