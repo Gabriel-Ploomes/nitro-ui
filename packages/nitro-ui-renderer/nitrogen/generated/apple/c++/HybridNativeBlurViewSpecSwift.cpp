@@ -28,8 +28,8 @@ namespace margelo::nitro::renderer {
 
   // Methods
 
-  void HybridNativeBlurViewSpecSwift::setAndroidBlur(const swift::Optional<::NitroUIRenderer::HybridNativeBlurTargetViewSpec_cxx>& target, const swift::Optional<::NitroUIRenderer::BlurRadii>& radii, bool synchronous) {
-    auto __result = _swiftPart.setAndroidBlur(target, radii, synchronous);
+  void HybridNativeBlurViewSpecSwift::setAndroidBlur(const swift::Optional<::NitroUIRenderer::HybridNativeBlurTargetViewSpec_cxx>& target, const swift::Optional<::NitroUIRenderer::BlurRadii>& radii) {
+    auto __result = _swiftPart.setAndroidBlur(target, radii);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }

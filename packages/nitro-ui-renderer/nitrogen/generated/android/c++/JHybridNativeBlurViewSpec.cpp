@@ -13,8 +13,6 @@
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 #include <NitroModules/JSIConverter+JHybridObject.hpp>
 #include <NitroUIRenderer/private/JBlurRadii.hpp>
-#include <NitroModules/JNIConverter+Primitives.hpp>
-#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 #include <memory>
 
 namespace margelo::nitro::renderer {
@@ -81,9 +79,9 @@ namespace margelo::nitro::renderer {
   }
 
   // Methods
-  void JHybridNativeBlurViewSpec::setAndroidBlur(const jni::local_ref<JOptional<JHybridNativeBlurTargetViewSpecJavaPart>>& target, const jni::local_ref<JOptional<JBlurRadii>>& radii, jboolean synchronous) {
-    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JHybridNativeBlurTargetViewSpecJavaPart>> /* target */, jni::alias_ref<JOptional<JBlurRadii>> /* radii */, jboolean /* synchronous */)>("setAndroidBlur");
-    __method(_javaPart, CxxPart::getClass(), target, radii, synchronous);
+  void JHybridNativeBlurViewSpec::setAndroidBlur(const jni::local_ref<JOptional<JHybridNativeBlurTargetViewSpecJavaPart>>& target, const jni::local_ref<JOptional<JBlurRadii>>& radii) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<JHybridNativeBlurTargetViewSpecJavaPart>> /* target */, jni::alias_ref<JOptional<JBlurRadii>> /* radii */)>("setAndroidBlur");
+    __method(_javaPart, CxxPart::getClass(), target, radii);
   }
 
 } // namespace margelo::nitro::renderer

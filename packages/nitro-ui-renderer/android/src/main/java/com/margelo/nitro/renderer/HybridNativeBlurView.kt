@@ -21,9 +21,9 @@ private constructor(
 ) : HybridNativeBlurViewSpec(), NativeView, ViewOperations by nativeState {
   override var material: BlurMaterial? = BlurMaterial.SYSTEMMATERIAL
 
-  override fun setAndroidBlur(target: HybridNativeBlurTargetViewSpec?, radii: BlurRadii?, synchronous: Boolean) {
+  override fun setAndroidBlur(target: HybridNativeBlurTargetViewSpec?, radii: BlurRadii?) {
     val source = (target as? HybridNativeBlurTargetView)?.nativeState?.view as? BlurTargetGroup
-    blurView.setBlur(source, radii, synchronous)
+    blurView.setBlur(source, radii)
   }
 
   init {
@@ -41,7 +41,6 @@ private constructor(
 private class BlurGroup(context: Context) : NitroViewGroup(context) {
   private var target: WeakReference<BlurTargetGroup>? = null
   private var radii: BlurRadii? = null
-  private var synchronous = true
   private var hardware: HardwareBackdropRenderer? = null
   private var legacy: LegacyBackdropRenderer? = null
   private var observer: ViewTreeObserver? = null
@@ -61,8 +60,8 @@ private class BlurGroup(context: Context) : NitroViewGroup(context) {
         if (backdrop.updateSource(source, this)) invalidate()
       }
       else -> {
-        val backdrop = legacy ?: LegacyBackdropRenderer(this).also { legacy = it }
-        backdrop.request(source, this, options, synchronous)
+        val backdrop = legacy ?: LegacyBackdropRenderer().also { legacy = it }
+        backdrop.update(source, this, options)
       }
     }
     true
@@ -72,17 +71,13 @@ private class BlurGroup(context: Context) : NitroViewGroup(context) {
     setWillNotDraw(false)
   }
 
-  fun setBlur(source: BlurTargetGroup?, options: BlurRadii?, synchronous: Boolean) {
-    val sourceChanged = target?.get() !== source || radii != options
-    if (!sourceChanged && this.synchronous == synchronous) return
-    this.synchronous = synchronous
-    if (sourceChanged) {
-      target = source?.let { WeakReference(it) }
-      radii = options
-      legacy?.clear()
-      hardware = null
-      updateObserver()
-    }
+  fun setBlur(source: BlurTargetGroup?, options: BlurRadii?) {
+    if (target?.get() === source && radii == options) return
+    target = source?.let { WeakReference(it) }
+    radii = options
+    legacy?.clear()
+    hardware = null
+    updateObserver()
     invalidate()
   }
 
@@ -94,7 +89,6 @@ private class BlurGroup(context: Context) : NitroViewGroup(context) {
   override fun onDetachedFromWindow() {
     stopObserving()
     hardware = null
-    legacy?.clear()
     legacy = null
     super.onDetachedFromWindow()
   }

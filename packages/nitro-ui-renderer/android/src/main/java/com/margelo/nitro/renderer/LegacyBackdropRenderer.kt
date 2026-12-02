@@ -6,59 +6,32 @@ import android.graphics.Color
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
-import android.os.Handler
-import android.os.Looper
-import android.os.SystemClock
 import android.view.View
 import java.lang.ref.WeakReference
 import java.util.Arrays
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-internal class LegacyBackdropRenderer(view: View) {
-  private val owner = WeakReference(view)
+internal class LegacyBackdropRenderer {
   private val transform = Matrix()
   private val previousTransform = Matrix()
   private val inverse = Matrix()
   private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
   private val destination = RectF()
   private val sourceBounds = RectF()
-  private val retry = Runnable { owner.get()?.invalidate() }
   private var previousSource: WeakReference<BlurTargetGroup>? = null
   private var previousRevision = 0
-  private var nextCaptureAt = 0L
-  private var capturing = false
-  private var synchronous = true
-  private var generation = 0L
   private var frame: Frame? = null
-  private var published: Frame? = null
 
   fun clear(): Boolean {
-    val hadOutput = published != null
-    if (previousSource == null && !hadOutput) return false
-    generation++
+    val hadOutput = frame?.hasOutput == true
     previousSource = null
-    published = null
     frame = null
-    nextCaptureAt = 0L
-    owner.get()?.removeCallbacks(retry)
     return hadOutput
   }
 
-  fun request(source: BlurTargetGroup, blur: View, parameters: BackdropParameters, synchronous: Boolean) {
-    if (this.synchronous != synchronous) {
-      this.synchronous = synchronous
-      generation++
-      // An in-flight worker still owns its capture. Keep displaying the last completed frame.
-      frame = null
-      nextCaptureAt = 0L
-      blur.removeCallbacks(retry)
-    }
-    if (capturing) return
+  fun update(source: BlurTargetGroup, blur: View, parameters: BackdropParameters) {
     if (!backdropTransform(source, blur, transform, inverse)) {
       if (clear()) blur.invalidate()
       return
@@ -66,12 +39,6 @@ internal class LegacyBackdropRenderer(view: View) {
     val previous = frame
     if (previous?.parameters == parameters && previousSource?.get() === source &&
         previousRevision == source.drawingRevision && previousTransform == transform) {
-      return
-    }
-    val now = SystemClock.uptimeMillis()
-    if (!synchronous && now < nextCaptureAt) {
-      blur.removeCallbacks(retry)
-      blur.postDelayed(retry, nextCaptureAt - now)
       return
     }
     previousSource = WeakReference(source)
@@ -96,47 +63,24 @@ internal class LegacyBackdropRenderer(view: View) {
     } catch (error: IllegalArgumentException) {
       // A software canvas cannot draw hardware-only bitmap resources.
       if (error.message?.contains("hardware bitmap", ignoreCase = true) != true) throw error
-      if (published != null) blur.invalidate()
-      published = null
+      if (previous?.hasOutput == true) blur.invalidate()
+      next.hasOutput = false
       return
     } finally {
       canvas.restoreToCount(save)
     }
-    if (synchronous) {
-      next.filter()
-      publish(next)
-      blur.invalidate()
-      return
-    }
-    nextCaptureAt = now + CAPTURE_INTERVAL_MS
-    val token = generation
-    capturing = true
-    workers.execute {
-      next.filter()
-      mainHandler.post {
-        capturing = false
-        val view = owner.get()
-        if (view?.isAttachedToWindow == true) {
-          if (generation == token) publish(next)
-          view.invalidate()
-        }
-      }
-    }
+    next.applyBlur()
+    blur.invalidate()
   }
 
   fun draw(canvas: Canvas, parameters: BackdropParameters) {
-    val frame = published ?: return
-    if (frame.parameters != parameters) return
+    val frame = frame ?: return
+    if (!frame.hasOutput || frame.parameters != parameters) return
     val source = previousSource?.get() ?: return
     paint.alpha = (source.alpha * 255).roundToInt()
     val offset = frame.padding * frame.scale
     destination.set(-offset, -offset, frame.width * frame.scale - offset, frame.height * frame.scale - offset)
     canvas.drawBitmap(frame.output, null, destination, paint)
-  }
-
-  private fun publish(frame: Frame) {
-    frame.output.setPixels(frame.pixels, 0, frame.width, 0, 0, frame.width, frame.height)
-    published = frame
   }
 
   private class Frame(val parameters: BackdropParameters) {
@@ -147,8 +91,9 @@ internal class LegacyBackdropRenderer(view: View) {
     val capture: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val output: Bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(capture)
-    val pixels = IntArray(width * height)
+    var hasOutput = false
     val sourceBounds = RectF()
+    private val pixels = IntArray(width * height)
     private val vertical = parameters.axis == BlurAxis.VERTICAL
     private val gradient = if (vertical) height else width
     private val extent = if (vertical) parameters.height else parameters.width
@@ -157,10 +102,13 @@ internal class LegacyBackdropRenderer(view: View) {
       val radius = parameters.start + (parameters.end - parameters.start) * fraction
       radius * 0.36f / scale
     }
-    fun filter() {
+
+    fun applyBlur() {
       capture.getPixels(pixels, 0, width, 0, 0, width, height)
       extendEdges()
       BackdropBoxBlur.filter(pixels, width, height, sigmas, vertical)
+      output.setPixels(pixels, 0, width, 0, 0, width, height)
+      hasOutput = true
     }
 
     private fun extendEdges() {
@@ -193,14 +141,6 @@ internal class LegacyBackdropRenderer(view: View) {
           System.arraycopy(pixels, (bottom - 1) * width + first, pixels, y * width + first, length)
         }
       }
-    }
-  }
-
-  companion object {
-    private const val CAPTURE_INTERVAL_MS = 33L
-    private val mainHandler = Handler(Looper.getMainLooper())
-    private val workers = ThreadPoolExecutor(0, 1, 3, TimeUnit.SECONDS, LinkedBlockingQueue()) { work ->
-      Thread(work, "Nitro backdrop blur").apply { priority = Thread.MIN_PRIORITY }
     }
   }
 }

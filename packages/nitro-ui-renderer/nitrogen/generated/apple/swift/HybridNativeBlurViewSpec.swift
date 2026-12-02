@@ -16,7 +16,7 @@ public protocol HybridNativeBlurViewSpec_protocol: HybridNativeBlurViewSpec_base
   var material: BlurMaterial? { get set }
 
   // Methods
-  func setAndroidBlur(target: (any HybridNativeBlurTargetViewSpec)?, radii: BlurRadii?, synchronous: Bool) throws -> Void
+  func setAndroidBlur(target: (any HybridNativeBlurTargetViewSpec)?, radii: BlurRadii?) throws -> Void
 
   // Static Properties
 

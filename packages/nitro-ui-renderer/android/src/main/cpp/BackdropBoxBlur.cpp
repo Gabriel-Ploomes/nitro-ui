@@ -83,7 +83,7 @@ void BackdropBoxBlur::filter(alias_ref<jclass>, alias_ref<JArrayInt> pixels, jin
     throw std::invalid_argument("Invalid backdrop blur dimensions.");
   }
   const auto size = pixels->size();
-  // The UI thread and the optional worker each reuse scratch space across blur views.
+  // Reuse scratch space across blur views on the UI thread.
   thread_local std::vector<Pixel> samples;
   thread_local std::vector<Pixel> prefix;
   thread_local std::vector<float> spread;

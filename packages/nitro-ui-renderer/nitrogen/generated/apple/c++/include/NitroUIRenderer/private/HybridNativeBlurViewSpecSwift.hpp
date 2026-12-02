@@ -59,7 +59,7 @@ namespace margelo::nitro::renderer {
     swift::Optional<::NitroUIRenderer::BlurMaterial> getMaterial();
     void setMaterial(const swift::Optional<::NitroUIRenderer::BlurMaterial>& material);
     // Methods
-    void setAndroidBlur(const swift::Optional<::NitroUIRenderer::HybridNativeBlurTargetViewSpec_cxx>& target, const swift::Optional<::NitroUIRenderer::BlurRadii>& radii, bool synchronous);
+    void setAndroidBlur(const swift::Optional<::NitroUIRenderer::HybridNativeBlurTargetViewSpec_cxx>& target, const swift::Optional<::NitroUIRenderer::BlurRadii>& radii);
     // Constructor
     static ::NitroUIRenderer::HybridNativeBlurViewSpec_cxx constructor();
 

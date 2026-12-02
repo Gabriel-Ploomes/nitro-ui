@@ -36,7 +36,7 @@ abstract class HybridNativeBlurViewSpec: HybridViewSpec() {
   // Methods
   @DoNotStrip
   @Keep
-  abstract fun setAndroidBlur(target: HybridNativeBlurTargetViewSpec?, radii: BlurRadii?, synchronous: Boolean): Unit
+  abstract fun setAndroidBlur(target: HybridNativeBlurTargetViewSpec?, radii: BlurRadii?): Unit
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
