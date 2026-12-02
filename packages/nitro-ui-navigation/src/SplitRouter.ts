@@ -19,6 +19,8 @@ type ShowDetailAction = {
 
 type SplitActionType = StackActionType | ShowDetailAction
 
+type SplitRoute = StackNavigationState<ParamListBase>['routes'][number]
+
 /** Navigation commands a split navigator adds to those of a stack. */
 export type SplitActionHelpers<ParamList extends ParamListBase> = {
   /**
@@ -50,12 +52,23 @@ export function SplitRouter(options: StackRouterOptions): Router<StackNavigation
   const sidebarStack = StackRouter({})
   // An initial route, a link, a parent navigator or an action on the sidebar itself can leave the state starting on another screen.
   // That screen then opens from the sidebar: the one the state had, or a new one.
-  const withSidebar = (state: StackNavigationState<ParamListBase>, config: RouterConfigOptions, previous?: StackNavigationState<ParamListBase>['routes'][number]) => {
+  const withSidebar = (state: StackNavigationState<ParamListBase>, config: RouterConfigOptions, previous?: SplitRoute) => {
     const first = state.routes[0]
     if (first === undefined || first.name === config.routeNames[0]) {
       return state
     }
-    const sidebar = previous?.name === config.routeNames[0] ? previous : sidebarStack.getInitialState(config).routes[0]
+    // An action can also move the sidebar's own route above others, as navigating to it by its id does. The routes then start from it.
+    const position = state.routes.findIndex((route) => route.key === previous?.key)
+    if (position > 0) {
+      const routes = state.routes.slice(position)
+      return { ...state, index: routes.length - 1, routes: routes }
+    }
+    let sidebar: SplitRoute | undefined
+    if (previous?.name === config.routeNames[0]) {
+      sidebar = previous
+    } else {
+      sidebar = sidebarStack.getInitialState(config).routes[0]
+    }
     if (sidebar === undefined) {
       return state
     }

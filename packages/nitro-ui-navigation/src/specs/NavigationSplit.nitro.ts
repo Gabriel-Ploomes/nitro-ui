@@ -75,6 +75,6 @@ export declare class NavigationSplit extends View {
   addOnInspectorHiddenListener(listener: () => void): ListenerSubscription
   /** The inspector column's width in points. Unset, the system chooses it. */
   preferredInspectorWidth: number | undefined
-  /** The narrowest the detail can get beside the other columns, in points. Unset, the system chooses it. */
+  /** The least width the detail keeps, in points. Android goes by it only for the inspector's column. Unset, the system chooses it. */
   minimumDetailWidth: number | undefined
 }

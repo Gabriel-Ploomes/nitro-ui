@@ -4,6 +4,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.widget.LinearLayout
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -25,7 +26,7 @@ private const val DEFAULT_SIDEBAR_WIDTH = 320.0
 /** The inspector's width when the navigator sets none. */
 private const val DEFAULT_INSPECTOR_WIDTH = 320.0
 
-/** The least width the detail keeps beside the other columns when the navigator sets none. */
+/** The least width the detail keeps beside the inspector's column when the navigator sets none. */
 private const val DEFAULT_MINIMUM_DETAIL_WIDTH = 320.0
 
 /** One of the split's stacks, with the screens the split has put in it. */
@@ -45,7 +46,7 @@ private constructor(
   private val detail: SplitColumn,
   private val inspector: SplitColumn,
   override val nativeState: ViewState,
-) : HybridNavigationSplitSpec(), NativeView, ViewOperations by nativeState {
+) : HybridNavigationSplitSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
   // The first screen is shown in place of a detail and the second is the inspector. The rest are the routes, starting with the sidebar.
   private val screens = mutableListOf<HybridNavigationScreen>()
   private val popListeners = mutableSetOf<Callback<(Double) -> Unit>>()
@@ -122,6 +123,7 @@ private constructor(
     }
 
   init {
+    AndroidHost.register(this)
     nativeState.bind(this)
     for (column in listOf(sidebar, detail, inspector)) column.stack.nativeState.parentReference = this
     inspector.stack.handlesBack = false
@@ -136,6 +138,11 @@ private constructor(
     }
     update()
   }
+
+  // A change can still wait for an Activity that was destroyed before it started again. The next Activity takes it up.
+  override fun onActivityAttached(activity: FragmentActivity) = scheduleUpdate()
+
+  override fun onActivityDetached() = Unit
 
   override fun attachTo(parent: HybridViewControllerSpec) {
     for (column in listOf(sidebar, detail, inspector)) column.stack.attachTo(parent)

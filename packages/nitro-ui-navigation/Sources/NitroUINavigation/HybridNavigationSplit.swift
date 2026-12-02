@@ -162,11 +162,12 @@ final class HybridNavigationSplit: HybridNavigationSplitSpec {
     splitController.removeFromParent()
     // A sheet outlives the controller that opened it, so the inspector's sheet closes once the split is gone.
     // React also takes a split away to attach it again at once, when its navigator's state is replaced, and then the sheet stays.
-    DispatchQueue.main.async { [weak self] in
-      guard let self, splitController.parent == nil else { return }
+    // React can drop the split before then, so this holds the two controllers and not the split.
+    DispatchQueue.main.async { [splitController, navigation = inspector.navigation] in
+      guard splitController.parent == nil else { return }
       // UIKit no longer hides a column for a split that has left its parent, so the sheet is closed directly.
-      if inspector.navigation.presentingViewController != nil {
-        inspector.navigation.dismiss(animated: true)
+      if navigation.presentingViewController != nil {
+        navigation.dismiss(animated: true)
       }
     }
   }

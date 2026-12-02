@@ -43,7 +43,10 @@ type NavigatorProps = DefaultNavigatorOptions<
   maximumSidebarWidth?: number
   /** The inspector column's width in points. Defaults to the system's on iOS, where it needs iOS 26, and to 320 on Android. */
   inspectorWidth?: number
-  /** The narrowest the detail can get beside the sidebar and the inspector, in points. Defaults to the system's on iOS, where it needs iOS 26, and to 320 on Android. */
+  /**
+   * The least width the detail keeps, in points. Defaults to the system's on iOS, where it needs iOS 26, and to 320 on Android.
+   * iOS keeps it beside the sidebar and the inspector. Android goes by it for the inspector: whether that gets a column, and whether the sidebar stays beside it.
+   */
   minimumDetailWidth?: number
   /** Shown beside the sidebar while no other screen is open. Inside it, `useNavigation()` returns the sidebar's navigation object. It is no route, so it can't contain a navigator. */
   placeholder?: ReactNode
@@ -113,13 +116,19 @@ function SplitNavigator({ collapsed = false, displayMode = 'automatic', onDispla
   const sidebar = state.routes[0]
   const sidebarDescriptor = sidebar === undefined ? undefined : descriptors[sidebar.key]
   // The screen shown in place of a detail is no route, so it navigates as the sidebar that it sits beside.
-  const placeholderContent = sidebarDescriptor === undefined
-    ? placeholder
-    : <NavigationProvider route={sidebarDescriptor.route} navigation={sidebarDescriptor.navigation}>{placeholder}</NavigationProvider>
+  let placeholderContent: ReactNode
+  if (sidebarDescriptor === undefined) {
+    placeholderContent = placeholder
+  } else {
+    placeholderContent = <NavigationProvider route={sidebarDescriptor.route} navigation={sidebarDescriptor.navigation}>{placeholder}</NavigationProvider>
+  }
   // The inspector belongs to the focused screen, so it navigates as that screen and starts over for the next one.
-  const inspectorContent = focusedDescriptor === undefined || renderInspector === undefined
-    ? null
-    : <NavigationProvider key={focusedDescriptor.route.key} route={focusedDescriptor.route} navigation={focusedDescriptor.navigation}>{renderInspector()}</NavigationProvider>
+  let inspectorContent: ReactNode
+  if (focusedDescriptor === undefined || renderInspector === undefined) {
+    inspectorContent = null
+  } else {
+    inspectorContent = <NavigationProvider key={focusedDescriptor.route.key} route={focusedDescriptor.route} navigation={focusedDescriptor.navigation}>{renderInspector()}</NavigationProvider>
+  }
   const inspectorTitle = focusedDescriptor?.options.inspectorTitle ?? ''
   // The native host takes the screen shown in place of a detail first and the inspector second, so both come before the routes.
   // The first keeps its bar, because the system button that brings a hidden sidebar back goes there.

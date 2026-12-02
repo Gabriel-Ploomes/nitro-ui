@@ -18,13 +18,13 @@ Given a `Split` with `Notes` and `Note` routes, `Notes` becomes the sidebar.
 </Split.Navigator>
 ```
 
-From the sidebar, `navigation.showDetail('Note', { title })` opens a note beside it and closes the one opened before. `navigation.push` adds a screen above the open note, and a completed native back action pops it. Folding, rotating or resizing the window rearranges the same routes, so each screen keeps its state. [Split.Screen](/docs/navigation/components/split-screen) · [Navigation](/docs/navigation)
+From the sidebar, `navigation.showDetail('Note', { title: title })` opens a note beside it and closes the one opened before. `navigation.push` adds a screen above the open note, and a completed native back action pops it. Folding, rotating or resizing the window rearranges the same routes, so each screen keeps its state. [Split.Screen](/docs/navigation/components/split-screen) · [Navigation](/docs/navigation)
 
 ## When the sidebar and detail fit
 
 On iOS, UIKit gives them a column each in a window of regular width: an iPad, an open iPhone Duo and the largest iPhones in landscape. Where that window is on the narrow side, such as an open iPhone Duo held upright, it shows the detail and slides the sidebar over it on demand. On Android they show side by side when the navigator is at least 600 dp wide in a window at least 480 dp tall, so a phone in landscape keeps one stack. Set `collapsed` to keep one stack everywhere.
 
-The routes are a stack on every size. Once a screen opens from the sidebar, that screen is the focused route, and the sidebar gets `blur` although it stays on screen beside it.
+The routes are a stack on every size. Once a screen opens from the sidebar, that screen is the focused route, and the sidebar gets `blur` although it stays on screen beside it. Navigating inside a navigator nested in the sidebar never closes the screens opened from it. On one stack they stay on top, so that change shows once the user is back on the sidebar.
 
 ## Read the arrangement
 
@@ -123,7 +123,7 @@ The inspector renders while its screen is focused, also while it is hidden, so i
 | `minimumSidebarWidth` | `number` | Set the narrowest the sidebar can get, in points. Defaults to the system's. |
 | `maximumSidebarWidth` | `number` | Set the widest the sidebar can get, in points. Defaults to the system's. |
 | `inspectorWidth` | `number` | Set the inspector column's width in points. Defaults to the system's on iOS and 320 on Android. Needs iOS 26. |
-| `minimumDetailWidth` | `number` | Set the narrowest the detail can get beside the sidebar and the inspector, in points. Defaults to the system's on iOS and 320 on Android. Needs iOS 26. |
+| `minimumDetailWidth` | `number` | Set the least width the detail keeps, in points. iOS keeps it beside the sidebar and the inspector, and needs iOS 26. Android goes by it for the inspector: whether that gets a column, and whether the sidebar stays beside it. Defaults to the system's on iOS and 320 on Android. |
 | `screenOptions` | `SplitNavigationOptions` or callback | Set defaults for all screens. A callback receives the route, navigation and theme. [Split screen options](/docs/navigation/components/split-screen#screen-options) |
 | `screenListeners` | Listeners or callback | Subscribe to screen events, such as `focus`, `blur`, `state`, and `beforeRemove`. |
 | `layout` | Render callback | Wrap the navigator’s children with access to its state, navigation and screen descriptors. |
