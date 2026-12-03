@@ -40,11 +40,13 @@ final class StackTransitionAnimator: NSObject, UIViewControllerAnimatedTransitio
       context.completeTransition(!context.transitionWasCancelled)
       return
     }
+    let incomingWasInContainer = incoming.superview === container
     if operation == .pop && outgoing.superview === container {
       container.insertSubview(incoming, belowSubview: outgoing)
     } else {
       container.addSubview(incoming)
     }
+    container.layoutIfNeeded()
     let leaving = Surface(outgoing)
     let entering = Surface(incoming)
     leaving.apply(initialFrame.outgoing)
@@ -58,9 +60,16 @@ final class StackTransitionAnimator: NSObject, UIViewControllerAnimatedTransitio
         displayLink?.invalidate()
         displayLink = nil
         update = nil
+        let completed = !context.transitionWasCancelled
+        if completed && operation == .pop && outgoing.superview === container {
+          // Remove the popped view before clearing its final visual frame.
+          outgoing.removeFromSuperview()
+        } else if !completed && !incomingWasInContainer && incoming.superview === container {
+          incoming.removeFromSuperview()
+        }
         leaving.apply(nil)
         entering.apply(nil)
-        context.completeTransition(!context.transitionWasCancelled)
+        context.completeTransition(completed)
       }
     }
     startTime = CACurrentMediaTime()
@@ -87,20 +96,25 @@ final class StackTransitionAnimator: NSObject, UIViewControllerAnimatedTransitio
   }
 
   private final class Surface {
+    private static let transformKey = "nitroStackTransform"
+    private static let opacityKey = "nitroStackOpacity"
     private let view: UIView
-    private let transform: CATransform3D
-    private let alpha: CGFloat
     private let initialMask: CALayer?
     private let dim = CALayer()
     private let clip = CAShapeLayer()
+    private let motionAnimation = CABasicAnimation(keyPath: "transform")
+    private let opacityAnimation = CABasicAnimation(keyPath: "opacity")
 
     init(_ view: UIView) {
       self.view = view
-      transform = view.layer.transform
-      alpha = view.alpha
       initialMask = view.layer.mask
       dim.backgroundColor = UIColor.black.cgColor
       clip.fillColor = UIColor.black.cgColor
+      for animation in [motionAnimation, opacityAnimation] {
+        animation.duration = 1
+        animation.fillMode = .both
+        animation.isRemovedOnCompletion = false
+      }
     }
 
     func apply(_ style: StackTransitionStyle?) {
@@ -113,8 +127,25 @@ final class StackTransitionAnimator: NSObject, UIViewControllerAnimatedTransitio
       motion = CATransform3DTranslate(motion, finite(style?.translateX), finite(style?.translateY), 0)
       motion = CATransform3DScale(motion, scale, scale, 1)
       motion = CATransform3DRotate(motion, angle, 0, 1, 0)
-      view.layer.transform = CATransform3DConcat(motion, transform)
-      view.alpha = alpha * fraction(style?.opacity, fallback: 1)
+      // Apply motion to the presentation layer so UIKit continues to lay out the screen in its final frame.
+      if CATransform3DIsIdentity(motion) {
+        view.layer.removeAnimation(forKey: Self.transformKey)
+      } else {
+        let value = NSValue(caTransform3D: CATransform3DConcat(motion, view.layer.transform))
+        motionAnimation.fromValue = value
+        motionAnimation.toValue = value
+        view.layer.add(motionAnimation, forKey: Self.transformKey)
+      }
+
+      let opacity = fraction(style?.opacity, fallback: 1)
+      if opacity == 1 {
+        view.layer.removeAnimation(forKey: Self.opacityKey)
+      } else {
+        let value = CGFloat(view.layer.opacity) * opacity
+        opacityAnimation.fromValue = value
+        opacityAnimation.toValue = value
+        view.layer.add(opacityAnimation, forKey: Self.opacityKey)
+      }
 
       let dimOpacity = fraction(style?.dimOpacity)
       if dimOpacity > 0 {
