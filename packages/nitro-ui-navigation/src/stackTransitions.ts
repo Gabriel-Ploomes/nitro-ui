@@ -12,7 +12,7 @@ function ease(progress: number): number {
 }
 
 function horizontal(direction: 1 | -1, parallax: boolean): StackTransitionInterpolator {
-  return ({ operation, progress, width, isAndroid }) => {
+  return ({ operation, progress, width }) => {
     const opening = operation === 'push'
     const distance = width * direction
     const amount = ease(progress)
@@ -22,19 +22,13 @@ function horizontal(direction: 1 | -1, parallax: boolean): StackTransitionInterp
     }
     if (parallax) {
       background.dimOpacity = 0.16 * (opening ? amount : 1 - amount)
-      // Android draws a removed fragment behind the re-entering fragment.
-      if (isAndroid && !opening) {
-        const hidden = 0.7 * (1 - amount)
-        if (direction === 1) background.clipRight = hidden
-        else background.clipLeft = hidden
-      }
     }
     return opening ? { incoming: foreground, outgoing: background } : { incoming: background, outgoing: foreground }
   }
 }
 
 function vertical(direction: 1 | -1, withFade: boolean): StackTransitionInterpolator {
-  return ({ operation, progress, height, isAndroid }) => {
+  return ({ operation, progress, height }) => {
     const opening = operation === 'push'
     const amount = ease(progress)
     const distance = opening ? 1 - amount : amount
@@ -42,11 +36,7 @@ function vertical(direction: 1 | -1, withFade: boolean): StackTransitionInterpol
       translateY: height * direction * (withFade ? 0.08 : 1) * distance,
     }
     if (withFade) foreground.opacity = 1 - distance
-    if (opening) return { incoming: foreground }
-    if (!isAndroid) return { outgoing: foreground }
-    if (withFade) return { incoming: { opacity: amount }, outgoing: foreground }
-    const incoming = direction === 1 ? { clipBottom: 1 - amount } : { clipTop: 1 - amount }
-    return { incoming: incoming, outgoing: foreground }
+    return opening ? { incoming: foreground } : { outgoing: foreground }
   }
 }
 

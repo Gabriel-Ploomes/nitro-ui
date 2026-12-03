@@ -42,7 +42,10 @@ internal class StackTransitionFrames(
   }
 }
 
-internal class StackTransitionAnimator(private val frames: StackTransitionFrames) {
+internal class StackTransitionAnimator(
+  private val frames: StackTransitionFrames,
+  private val onOutgoingEnd: () -> Unit,
+) {
   fun create(view: View, entering: Boolean): Animator? {
     val screen = view as? NavigationStackScreenView ?: return null
     val animator = ValueAnimator.ofFloat(0f, 1f)
@@ -66,6 +69,7 @@ internal class StackTransitionAnimator(private val frames: StackTransitionFrames
         surface?.applyStackFrame(null, frames.density)
       }
       surface = null
+      if (!entering) onOutgoingEnd()
     }
     return animator
   }

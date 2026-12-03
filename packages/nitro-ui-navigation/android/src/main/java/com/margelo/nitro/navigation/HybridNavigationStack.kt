@@ -1,6 +1,7 @@
 package com.margelo.nitro.navigation
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
@@ -33,6 +34,7 @@ private constructor(
   // A sheet sliding away still holds its screen's fragment until it is gone.
   private val closingModals = mutableListOf<ModalSheet>()
   private var displayedScreen: HybridNavigationScreen? = null
+  private var retiringScreen: RetiringScreen? = null
   private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
   private var backGesture: BackGesture? = null
   private val onToolbarBack = View.OnClickListener { popTopScreen() }
@@ -73,6 +75,30 @@ private constructor(
     var preview: PredictiveBackPreview?,
     var phase: BackGesturePhase = BackGesturePhase.TRACKING,
   )
+
+  private class RetiringScreen(
+    val fragment: NitroFragment,
+    val view: NavigationStackScreenView,
+  ) {
+    private val translationZ = view.translationZ
+    private val accessibility = view.importantForAccessibility
+    private val focusability = view.descendantFocusability
+    private val enabled = view.isEnabled
+
+    fun start(incoming: View) {
+      view.z = maxOf(view.z, incoming.z + 1f)
+      view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+      view.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+      view.isEnabled = false
+    }
+
+    fun restore() {
+      view.translationZ = translationZ
+      view.importantForAccessibility = accessibility
+      view.descendantFocusability = focusability
+      view.isEnabled = enabled
+    }
+  }
 
   private val back =
     object : OnBackPressedCallback(false) {
@@ -137,7 +163,7 @@ private constructor(
     incoming: HybridNavigationScreen?,
     backEvent: BackEventCompat,
   ): PredictiveBackPreview? {
-    if (incoming == null || displayedScreen !== outgoing || !content.isAttachedToWindow) return null
+    if (incoming == null || displayedScreen !== outgoing || !content.isAttachedToWindow || retiringScreen != null) return null
     // A custom back handler can veto the pop, and so can React in a split. Shared elements still use the fragment transition.
     if (!popsOnBack || outgoing.onAndroidBackPress != null || outgoing.sharedElementId != null) return null
     val swipeEdge = when (backEvent.swipeEdge) {
@@ -215,6 +241,7 @@ private constructor(
         val gesture = backGesture
         if (gesture?.phase == BackGesturePhase.COMMITTING) finishBackGesture(gesture)
         else clearBackGesture()
+        finishRetiringScreen()
         back.isEnabled = false
       }
       else -> Unit
@@ -231,6 +258,7 @@ private constructor(
           val fragment = parentController?.fragment ?: return
           if (fragment.lifecycle === boundLifecycle) return
           // The sheets closed with the fragment's old child manager, so they open again.
+          clearRetiringScreen()
           displayedScreen = null
           presentedModals.clear()
           closingModals.clear()
@@ -279,6 +307,7 @@ private constructor(
 
   override fun onActivityDetached() {
     clearBackGesture()
+    clearRetiringScreen()
     boundLifecycle?.removeObserver(lifecycle)
     boundLifecycle = null
     boundFragment = null
@@ -293,6 +322,7 @@ private constructor(
     clearBackGesture()
     val manager = if (parent.fragment.isAdded) parent.fragment.childFragmentManager else null
     check(manager?.isStateSaved != true) { "Detach navigation while the Activity is active." }
+    finishRetiringScreen()
     for (screen in screens) releaseScreenSurface(screen)
     if (manager != null) {
       // A sheet keeps its screen's fragment in a manager of its own, so the sheets close before the screens leave.
@@ -432,6 +462,24 @@ private constructor(
     }
   }
 
+  private fun clearRetiringScreen() {
+    val retiring = retiringScreen ?: return
+    retiringScreen = null
+    retiring.restore()
+  }
+
+  private fun finishRetiringScreen() {
+    val fragment = retiringScreen?.fragment ?: return
+    val manager = if (fragment.isAdded && fragment.id == content.id && screens.none { it.fragment === fragment }) {
+      fragment.parentFragmentManager
+    } else {
+      null
+    }
+    if (manager?.isStateSaved == true) return
+    clearRetiringScreen()
+    if (manager != null) manager.beginTransaction().remove(fragment).commitNow()
+  }
+
   private fun updateScreens(animated: Boolean = true) {
     val gesture = backGesture
     if (gesture != null && !gesture.matchesStack()) {
@@ -449,6 +497,7 @@ private constructor(
     if (!parent.fragment.isAdded) return
     val manager = parent.fragment.childFragmentManager
     if (manager.isStateSaved) return
+    finishRetiringScreen()
     val expected = cards.map { it.fragment }
     val next = cards.lastOrNull()
     val active = next?.fragment
@@ -475,7 +524,24 @@ private constructor(
       val operation = if (isPop) StackTransitionOperation.POP else StackTransitionOperation.PUSH
       StackTransitionFrames(interpolate, operation, content)
     }
-    val animator = customTransition?.takeIf { it.shouldAnimate() }?.let(::StackTransitionAnimator)
+    val frames = customTransition?.takeIf { it.shouldAnimate() }
+    val outgoing = previous?.fragment
+    val outgoingView = outgoing?.view as? NavigationStackScreenView
+    val incomingView = active?.view
+    val retiring = if (isPop && previous !in screens && frames != null && outgoing != null && outgoingView != null &&
+      outgoingView.parent === content && incomingView?.parent === content) {
+      RetiringScreen(outgoing, outgoingView)
+    } else {
+      null
+    }
+    val animator = frames?.let {
+      StackTransitionAnimator(it) {
+        // FragmentManager finishes its hide operation after the animator's listeners run.
+        if (retiring != null) content.post {
+          if (retiringScreen === retiring) finishRetiringScreen()
+        }
+      }
+    }
     if (canAnimate) {
       when {
         transitionScreen?.useSystemStackTransition == true -> transaction.setTransition(
@@ -487,7 +553,14 @@ private constructor(
       }
     }
     for (fragment in manager.fragments) {
-      if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
+      if (fragment.id != content.id || fragment in expected) continue
+      if (fragment === retiring?.fragment) {
+        // A hidden fragment stays drawable until its animator ends. A removed fragment draws underneath.
+        transaction.hide(fragment)
+        transaction.setMaxLifecycle(fragment, Lifecycle.State.STARTED)
+      } else {
+        transaction.remove(fragment)
+      }
     }
     for (fragment in expected) {
       if (!fragment.isAdded) {
@@ -504,13 +577,18 @@ private constructor(
     }
     transaction.setPrimaryNavigationFragment(active)
     active?.sharedElementEnterTransition = sharedTransition
-    val outgoing = previous?.fragment
     if (animator != null) {
       active?.createTransitionAnimator = animator::create
       outgoing?.createTransitionAnimator = animator::create
     }
+    if (retiring != null && incomingView != null) {
+      retiringScreen = retiring
+      retiring.start(incomingView)
+    }
+    var committed = false
     try {
       transaction.commitNow()
+      committed = true
       displayedScreen = next
       updateScreenHeaders(cards)
     } finally {
@@ -519,6 +597,10 @@ private constructor(
         active?.createTransitionAnimator = null
         outgoing?.createTransitionAnimator = null
       }
+      if (!committed && retiring != null && retiringScreen === retiring) clearRetiringScreen()
+    }
+    if (retiring != null && retiringScreen === retiring && retiring.view.stackTransitionAnimator == null) {
+      finishRetiringScreen()
     }
     updateModals(manager, animated)
   }

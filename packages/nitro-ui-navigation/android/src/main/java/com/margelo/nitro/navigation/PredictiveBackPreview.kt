@@ -37,7 +37,6 @@ internal class PredictiveBackPreview(
   private val initialTouchY = startEvent.touchY
   private val background = container.background
   private val outgoingTranslationZ = outgoing.translationZ
-  private val incomingTranslationZ = incoming.translationZ
   private val incomingVisibility = incoming.visibility
   private val incomingAccessibility = incoming.importantForAccessibility
   private val incomingFocusability = incoming.descendantFocusability
@@ -55,16 +54,8 @@ internal class PredictiveBackPreview(
     incoming.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     incoming.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
     incoming.isEnabled = false
-    when (transition) {
-      is Transition.Gesture -> {
-        container.background = ColorDrawable(Color.BLACK)
-        outgoing.z = maxOf(outgoing.z, incoming.z + 1f)
-      }
-      is Transition.Stack -> {
-        // A regular fragment pop draws the revealed screen over the removed screen.
-        incoming.z = maxOf(incoming.z, outgoing.z + 1f)
-      }
-    }
+    if (transition is Transition.Gesture) container.background = ColorDrawable(Color.BLACK)
+    outgoing.z = maxOf(outgoing.z, incoming.z + 1f)
     incoming.visibility = View.VISIBLE
     // Let the revealed screen lay out with its own header and insets before transforming it.
     pendingLayout = incoming.doOnPreDraw {
@@ -169,7 +160,6 @@ internal class PredictiveBackPreview(
         incomingSurface.apply(null, density)
       }
       is Transition.Stack -> {
-        incoming.translationZ = incomingTranslationZ
         outgoingSurface.applyStackFrame(null, density)
         incomingSurface.applyStackFrame(null, density)
       }
