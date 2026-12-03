@@ -49,11 +49,10 @@ class HybridClipboard : HybridClipboardSpec() {
       }
     }
 
-    override fun hasString(): Boolean {
-      // Waits only while a write is queued, so the answer matches what JavaScript wrote.
-      awaitWrites()
+    // Runs after the writes queued before it, so the answer matches what JavaScript wrote.
+    override fun hasString(): Promise<Boolean> = Promise.parallel(writes) {
       // Reading only the description doesn't show Android's notice that the app read the clipboard.
-      return clipboard.primaryClipDescription?.hasMimeType("text/*") == true
+      clipboard.primaryClipDescription?.hasMimeType("text/*") == true
     }
   }
 }

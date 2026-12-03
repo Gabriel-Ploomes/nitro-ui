@@ -151,12 +151,13 @@ public final class HybridClipboardSpec_cxx {
     }
   }
 
-  public class func hasString() -> bridge.Result_bool {
+  public class func hasString(__outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
     do {
       let value = try HybridClipboard.hasString()
-      return bridge.Result_bool.withValue(value)
+      __outResult.initializeMemory(as: margelo.nitro.core.swift_bridge.Promise_bool.self, repeating: value.toCpp(), count: 1)
+      return bridge.Result_void.withValue()
     } catch {
-      return bridge.Result_bool.withError(error.toCpp())
+      return bridge.Result_void.withError(error.toCpp())
     }
   }
 }

@@ -77,7 +77,7 @@ namespace margelo::nitro::core::swift_bridge {
   void listenRejected_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::function<void(const std::exception_ptr&)> listener);
   void resolve_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, const void* NON_NULL value);
   void listen_Promise_swift__Optional_swift__String_(const Promise_swift__Optional_swift__String_& promise, std::function<void(const void* NON_NULL)> listener);
-  using Result_bool = Result<bool, margelo::nitro::core::swift_bridge::ResultTag>;
+  using Promise_bool = Promise<bool>;
   using std__shared_ptr_margelo__nitro__core__HybridLinkingSpec_ = std::shared_ptr<margelo::nitro::core::HybridLinkingSpecSwift>;
   using std__weak_ptr_margelo__nitro__core__HybridLinkingSpec_ = std::weak_ptr<margelo::nitro::core::HybridLinkingSpecSwift>;
   inline std__weak_ptr_margelo__nitro__core__HybridLinkingSpec_ weakify_std__shared_ptr_margelo__nitro__core__HybridLinkingSpec_(const std__shared_ptr_margelo__nitro__core__HybridLinkingSpec_& value) {

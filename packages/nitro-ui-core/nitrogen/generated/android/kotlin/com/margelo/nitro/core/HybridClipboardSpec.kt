@@ -66,7 +66,7 @@ abstract class HybridClipboardSpec: HybridObject() {
 
     fun setString(text: String): Promise<Unit>
 
-    fun hasString(): Boolean
+    fun hasString(): Promise<Boolean>
   }
 
   protected companion object Bridge {
@@ -93,7 +93,7 @@ abstract class HybridClipboardSpec: HybridObject() {
     @JvmStatic
     @DoNotStrip
     @Keep
-    private fun hasString_cxx(): Boolean {
+    private fun hasString_cxx(): Promise<Boolean> {
       return HybridClipboard.hasString()
     }
   }

@@ -42,8 +42,10 @@ namespace margelo::nitro::core {
     return std::move(__result.value());
   }
 
-  bool HybridClipboardSpecSwift::hasString() {
-    auto __result = ::NitroUICore::HybridClipboardSpec_cxx::hasString();
+  Promise<bool> HybridClipboardSpecSwift::hasString() {
+    auto __result = withCxxResult<Promise<bool>>([&](void* __outResult) {
+      return ::NitroUICore::HybridClipboardSpec_cxx::hasString(__outResult);
+    });
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }

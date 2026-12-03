@@ -26,8 +26,8 @@ export declare class Clipboard extends HybridObject {
    */
   static setString(text: string): Promise<void>
   /**
-   * Whether the clipboard holds text.
+   * Resolves with whether the clipboard holds text.
    * Unlike {@linkcode getString}, this doesn't ask the person for permission or show a notice.
    */
-  static hasString(): boolean
+  static hasString(): Promise<boolean>
 }

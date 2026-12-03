@@ -36,8 +36,8 @@ So read the clipboard when the person asks for it, such as when they tap a Paste
 
 ## Check for text
 
-`hasString()` tells you whether the clipboard holds text without reading it, so it doesn't ask for permission or show a notice. Use it to decide whether to show a Paste button.
+`hasString()` resolves with whether the clipboard holds text without reading it, so it doesn't ask for permission or show a notice. Use it to decide whether to show a Paste button.
 
 ```tsx
-const canPaste = Clipboard.hasString()
+const canPaste = await Clipboard.hasString()
 ```

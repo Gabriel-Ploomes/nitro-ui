@@ -12,7 +12,7 @@ final class HybridClipboard: HybridClipboardSpec {
     return .parallel(.global(qos: .userInitiated)) {
       writes.sync {}
       // Reading text another app copied can show the paste prompt, which blocks this thread until the person answers.
-      // Reading outside the write queue keeps hasString() from waiting for that answer.
+      // Reading outside the write queue keeps writes and hasString() from waiting for that answer.
       let pasteboard = UIPasteboard.general
       // A copied link may only be on the pasteboard as a URL.
       return pasteboard.string ?? pasteboard.url?.absoluteString
@@ -25,9 +25,9 @@ final class HybridClipboard: HybridClipboardSpec {
     }
   }
 
-  static func hasString() throws -> Bool {
-    // Waits only while a write is queued, so the answer matches what JavaScript wrote.
-    return writes.sync {
+  static func hasString() throws -> any Promise<Bool> {
+    // Runs after the writes queued before it, so the answer matches what JavaScript wrote.
+    return .parallel(writes) {
       // These checks read only the types on the pasteboard, so they don't show the paste prompt.
       let pasteboard = UIPasteboard.general
       return pasteboard.hasStrings || pasteboard.hasURLs

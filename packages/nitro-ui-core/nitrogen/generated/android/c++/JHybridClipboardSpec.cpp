@@ -31,8 +31,8 @@ namespace margelo::nitro::core {
     return __result;
   }
 
-  jboolean JHybridClipboardSpec::hasString() {
-    static const auto __method = JHybridClipboardSpec::JavaPart::javaClassStatic()->getStaticMethod<jboolean()>("hasString_cxx");
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> JHybridClipboardSpec::hasString() {
+    static const auto __method = JHybridClipboardSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>>()>("hasString_cxx");
     auto __result = __method(JHybridClipboardSpec::JavaPart::javaClassStatic());
     return __result;
   }

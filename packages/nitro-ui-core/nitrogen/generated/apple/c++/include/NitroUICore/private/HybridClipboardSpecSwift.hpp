@@ -60,7 +60,7 @@ namespace margelo::nitro::core {
     // Static methods
     static Promise<swift::Optional<swift::String>> getString();
     static Promise<void> setString(const swift::String& text);
-    static bool hasString();
+    static Promise<bool> hasString();
 
   protected:
     const std::shared_ptr<const HybridClass>& getHybridClass() override {

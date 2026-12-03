@@ -28,7 +28,15 @@ export function ClipboardScreen() {
             )
           }}
         />
-        <Action text="Check for text" onTap={() => setStatus(`hasString(): ${Clipboard.hasString()}`)} />
+        <Action
+          text="Check for text"
+          onTap={() => {
+            Clipboard.hasString().then(
+              (hasString) => setStatus(`hasString(): ${hasString}`),
+              (error: unknown) => setStatus(`Check failed: ${String(error)}`),
+            )
+          }}
+        />
         <Action
           text="Paste"
           onTap={() => {

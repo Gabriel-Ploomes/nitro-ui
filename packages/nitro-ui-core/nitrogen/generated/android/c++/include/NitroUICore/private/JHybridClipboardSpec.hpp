@@ -76,7 +76,7 @@ namespace margelo::nitro::core {
     // Constructor and static members
     static jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> getString();
     static jni::local_ref<JTypedPromise<void>> setString(const jni::local_ref<jni::JString>& text);
-    static jboolean hasString();
+    static jni::local_ref<JTypedPromise<jni::local_ref<jni::JBoolean>>> hasString();
 
   protected:
     const std::shared_ptr<const HybridClass>& getHybridClass() override {
