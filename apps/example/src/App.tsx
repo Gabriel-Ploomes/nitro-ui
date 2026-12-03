@@ -288,7 +288,7 @@ function ExamplesTab() {
             component={StackTransitionPreviewScreen}
             options={({ route }) => {
               const mode = stackTransitionModes[route.params.index];
-              return { title: mode?.label ?? 'Transition', stackTransition: mode?.transition ?? StackTransitions.system };
+              return { title: mode?.label ?? 'Transition', transition: mode?.transition ?? StackTransitions.system };
             }}
           />
           <Stack.Screen name="Images" component={ImagesScreen} />

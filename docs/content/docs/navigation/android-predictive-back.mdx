@@ -9,19 +9,19 @@ The Android starter enables `android:enableOnBackInvokedCallback` on its main ac
 
 ## Choose a built-in effect
 
-Import `AndroidBackTransitions` from `nitro-ui-navigation` to pick a gesture effect. If a route supplies a [stack transition interpolator](/docs/navigation/stack-transitions), the gesture plays its `pop` animation by default. Routes with `StackTransitions.system` or no configured `stackTransition` use `AndroidBackTransitions.default`. `StackTransitions.none` pops immediately unless you supply a gesture effect.
+Import `AndroidBackTransitions` from `nitro-ui-navigation` to pick a gesture effect. If a route supplies a [stack transition interpolator](/docs/navigation/stack-transitions), the gesture plays its `pop` animation by default. Routes with `StackTransitions.system` or no configured `transition` use `AndroidBackTransitions.default`. `StackTransitions.none` pops immediately unless you supply a gesture effect.
 
 | Function | Effect |
 | --- | --- |
 | `AndroidBackTransitions.default` | Shrinks and rounds the current screen while dimming the previous screen underneath. |
 | `AndroidBackTransitions.zoom` | Slides a rounded, smaller screen toward the swipe to reveal more of the previous screen. |
 
-Set `androidBackTransition` in the navigator's `screenOptions` to choose a gesture effect for the stack, or in a screen's `options` to customize that route. This option takes priority over the pop interpolator for the gesture. The screen's `stackTransition` still governs button-driven pops.
+Set `androidBackTransition` in the navigator's `screenOptions` to choose a gesture effect for the stack, or in a screen's `options` to customize that route. This option takes priority over the pop interpolator for the gesture. The screen's `transition` still governs button-driven pops.
 
 ```tsx
 import { AndroidBackTransitions, StackTransitions } from 'nitro-ui-navigation'
 
-<Stack.Navigator screenOptions={{ stackTransition: StackTransitions.slideFromRight }}>
+<Stack.Navigator screenOptions={{ transition: StackTransitions.slideFromRight }}>
   <Stack.Screen name="Feed" component={FeedScreen} />
   <Stack.Screen
     name="Post"

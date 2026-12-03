@@ -52,7 +52,7 @@ function StackNavigator(props: NavigatorProps) {
     // Native code only takes numbers, so 'last' is sent as -1.
     const sheetInitialDetentIndex = descriptor.options.sheetInitialDetentIndex === 'last' ? -1 : descriptor.options.sheetInitialDetentIndex
     const element = descriptor.render()
-    const stackTransition = descriptor.options.stackTransition
+    const stackTransition = descriptor.options.transition
     const androidBackTransition = descriptor.options.androidBackTransition
       ?? (typeof stackTransition === 'function' ? undefined : defaultBackTransition)
     return (

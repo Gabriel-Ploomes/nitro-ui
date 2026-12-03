@@ -14,7 +14,7 @@ export interface StackNavigationOptions {
   /** Overrides the predictive back transition for a screen on Android 14+. */
   androidBackTransition?: AndroidBackTransition
   /** Animates push and pop. Android predictive back uses the pop interpolator unless overridden. */
-  stackTransition?: StackTransition
+  transition?: StackTransition
   /** The native navigation bar title. Defaults to the route name. */
   title?: string
   /** The color of the native navigation bar title and back button. Defaults to the system color, which follows light and dark mode. */
