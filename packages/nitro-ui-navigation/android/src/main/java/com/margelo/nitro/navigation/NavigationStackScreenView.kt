@@ -14,9 +14,11 @@ import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.color.MaterialColors
+import com.margelo.nitro.renderer.SafeAreaLayoutContainer
 
 // Keep the fragment transition on its own view so app updates can still style the content.
-internal class NavigationStackScreenView(context: Context, val content: View) : LinearLayout(context) {
+internal class NavigationStackScreenView(context: Context, val content: View) :
+  LinearLayout(context), SafeAreaLayoutContainer {
   var stackTransitionAnimator: ValueAnimator? = null
 
   private val toolbar = Toolbar(context)
