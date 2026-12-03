@@ -31,7 +31,7 @@ class HybridShare : HybridShareSpec() {
 private object SharePresenter : ActivityAttachment, AutoCloseable {
   private var pending: Promise<ShareResult>? = null
   private var chosenPackage: String? = null
-  private var receiverContext: Context? = null
+  private var chosenCallback: PendingIntent? = null
   private var watchedView: View? = null
   private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -60,16 +60,7 @@ private object SharePresenter : ActivityAttachment, AutoCloseable {
       send.putExtra(Intent.EXTRA_TITLE, content.subject)
     }
 
-    val context = activity.applicationContext
-    val action = "${context.packageName}.NITRO_UI_SHARE_TARGET_CHOSEN"
-    // The chooser fills in the chosen app, so the PendingIntent must be mutable. Naming the package makes it explicit.
-    val callback = Intent(action).setPackage(context.packageName)
-    val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
-    val chosen = PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
-    // Our own PendingIntent sends the broadcast, so the receiver doesn't need to be exported.
-    ContextCompat.registerReceiver(context, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
-    receiverContext = context
-
+    val chosen = chosenCallback(activity.applicationContext)
     val promise = Promise<ShareResult>()
     pending = promise
     chosenPackage = null
@@ -100,9 +91,25 @@ private object SharePresenter : ActivityAttachment, AutoCloseable {
     pending = null
     chosenPackage = null
     unwatch()
-    receiverContext?.unregisterReceiver(receiver)
-    receiverContext = null
     RuntimeResources.unregister(this)
+  }
+
+  /**
+   * Returns the PendingIntent that the chooser fills in with the app the person picked.
+   * Creating it and registering its receiver are calls to the system that take a few milliseconds on the main thread,
+   * so the first share does both, and later shares reuse them for the life of the process.
+   */
+  private fun chosenCallback(context: Context): PendingIntent {
+    chosenCallback?.let { return it }
+    val action = "${context.packageName}.NITRO_UI_SHARE_TARGET_CHOSEN"
+    // The chooser fills in the chosen app, so the PendingIntent must be mutable. Naming the package makes it explicit.
+    val callback = Intent(action).setPackage(context.packageName)
+    val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+    val chosen = PendingIntent.getBroadcast(context, 0, callback, PendingIntent.FLAG_UPDATE_CURRENT or mutable)
+    // Our own PendingIntent sends the broadcast, so the receiver doesn't need to be exported.
+    ContextCompat.registerReceiver(context, receiver, IntentFilter(action), ContextCompat.RECEIVER_NOT_EXPORTED)
+    chosenCallback = chosen
+    return chosen
   }
 
   private fun finishSoon() {
