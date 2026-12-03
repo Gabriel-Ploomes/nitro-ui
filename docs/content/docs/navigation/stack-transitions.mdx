@@ -38,7 +38,7 @@ Import `StackTransitions` from `nitro-ui-navigation`. In the example app, open *
 
 A `StackTransitionInterpolator` is a synchronous function called on the UI thread. It receives the operation (`push` or `pop`), `progress` from `0` to `1`, the container's `width` and `height` in points or dp, and the `isRTL` and `isAndroid` flags. Keep the function focused on calculating styles.
 
-Return a `StackTransitionFrame` with `incoming` for the screen appearing and `outgoing` for the screen leaving. Each style and each property is optional. Omitted properties keep their resting values. Return `undefined` at progress `0` to skip the animation for that operation.
+Return a `StackTransitionFrame` with `incoming` for the screen appearing and `outgoing` for the screen leaving. Each style and each property is optional. Omitted properties keep their resting values. Start the `outgoing` screen at rest at progress `0` and end the `incoming` screen at rest at progress `1` for a continuous transition. Return `undefined` at progress `0` to skip the animation for that operation.
 
 The following function slides and crossfades the screens. The direction flips for a pop and follows the layout direction.
 
@@ -76,6 +76,6 @@ const slideAndFade: StackTransitionInterpolator = ({ operation, progress, width,
 
 ## Back gestures and shared elements
 
-On Android, `androidBackTransition` controls the interactive preview that follows the system Back gesture. Configure it alongside `stackTransition` when you want the gesture and the button-driven pop to share the same motion. [Android predictive back](/docs/navigation/android-predictive-back)
+On Android 14 and later, a `stackTransition` interpolator also drives predictive back. The gesture supplies the progress for the `pop` operation. Releasing to finish advances the same transition to `1`, and cancelling takes it back to `0`. Set `androidBackTransition` to override the gesture with a preset or your own interpolator. [Android predictive back](/docs/navigation/android-predictive-back)
 
 Screens configured with `sharedElementId` use their shared element transition. [Shared element transitions](/docs/navigation/shared-element-transitions)

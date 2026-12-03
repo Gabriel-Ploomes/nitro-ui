@@ -13,10 +13,10 @@ import { useLayoutEffect, useMemo } from "react";
 import {
   createBottomTabNavigator,
   createStackNavigator,
+  AndroidBackTransitions,
   NavigationContainer,
   StackTransitions,
   useNavigation,
-  zoomBackTransition,
   type StackTransition,
   type StackTransitionInterpolator,
   type StackNavigationProp,
@@ -281,7 +281,7 @@ function ExamplesTab() {
   return (
         <Stack.Navigator initialRouteName="Home">
           <Stack.Screen name="Home" component={HomeScreen} />
-          <Stack.Screen name="Animations" component={AnimationsScreen} options={{ androidBackTransition: zoomBackTransition }} />
+          <Stack.Screen name="Animations" component={AnimationsScreen} options={{ androidBackTransition: AndroidBackTransitions.zoom }} />
           <Stack.Screen name="StackTransitions" component={StackTransitionsScreen} options={{ title: 'Stack transitions' }} />
           <Stack.Screen
             name="StackTransitionPreview"

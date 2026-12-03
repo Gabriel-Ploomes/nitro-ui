@@ -22,8 +22,13 @@ internal class PredictiveBackPreview(
   private val incoming: NavigationStackScreenView,
   startEvent: BackEventCompat,
   private val swipeEdge: AndroidBackSwipeEdge,
-  private val transition: Callback<(AndroidBackTransitionInput) -> AndroidBackTransitionFrame>,
+  private val transition: Transition,
 ) {
+  sealed interface Transition {
+    class Gesture(val interpolate: Callback<(AndroidBackTransitionInput) -> AndroidBackTransitionFrame>) : Transition
+    class Stack(val frames: StackTransitionFrames) : Transition
+  }
+
   private val outgoingSurface = NavigationTransitionSurface(outgoing)
   private val incomingSurface = NavigationTransitionSurface(incoming)
   private val density = outgoing.resources.displayMetrics.density.toDouble()
@@ -31,7 +36,8 @@ internal class PredictiveBackPreview(
   private val height = outgoing.content.height / density
   private val initialTouchY = startEvent.touchY
   private val background = container.background
-  private val translationZ = outgoing.translationZ
+  private val outgoingTranslationZ = outgoing.translationZ
+  private val incomingTranslationZ = incoming.translationZ
   private val incomingVisibility = incoming.visibility
   private val incomingAccessibility = incoming.importantForAccessibility
   private val incomingFocusability = incoming.descendantFocusability
@@ -46,11 +52,19 @@ internal class PredictiveBackPreview(
 
   init {
     // Reveal the previous view without changing which fragment is active.
-    container.background = ColorDrawable(Color.BLACK)
     incoming.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
     incoming.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
     incoming.isEnabled = false
-    outgoing.z = maxOf(outgoing.z, incoming.z + 1f)
+    when (transition) {
+      is Transition.Gesture -> {
+        container.background = ColorDrawable(Color.BLACK)
+        outgoing.z = maxOf(outgoing.z, incoming.z + 1f)
+      }
+      is Transition.Stack -> {
+        // A regular fragment pop draws the revealed screen over the removed screen.
+        incoming.z = maxOf(incoming.z, outgoing.z + 1f)
+      }
+    }
     incoming.visibility = View.VISIBLE
     // Let the revealed screen lay out with its own header and insets before transforming it.
     pendingLayout = incoming.doOnPreDraw {
@@ -98,9 +112,21 @@ internal class PredictiveBackPreview(
 
   private fun applyFrame() {
     if (restored || pendingLayout != null || !RuntimeResources.isActive) return
+    when (val current = transition) {
+      is Transition.Gesture -> applyGestureFrame(current.interpolate)
+      is Transition.Stack -> {
+        val frame = current.frames.frameAt(progress + (1 - progress) * completion)
+        if (restored) return
+        outgoingSurface.applyStackFrame(frame?.outgoing, density)
+        incomingSurface.applyStackFrame(frame?.incoming, density)
+      }
+    }
+  }
+
+  private fun applyGestureFrame(interpolate: Callback<(AndroidBackTransitionInput) -> AndroidBackTransitionFrame>) {
     val frame =
       if (callbackFailed) null else try {
-        transition.callSync(
+        interpolate.callSync(
           AndroidBackTransitionInput(
             progress = progress,
             completion = completion,
@@ -135,10 +161,19 @@ internal class PredictiveBackPreview(
       it.cancel()
     }
     animator = null
-    container.background = background
-    outgoingSurface.view.translationZ = translationZ
-    outgoingSurface.apply(null, density)
-    incomingSurface.apply(null, density)
+    when (transition) {
+      is Transition.Gesture -> {
+        container.background = background
+        outgoingSurface.view.translationZ = outgoingTranslationZ
+        outgoingSurface.apply(null, density)
+        incomingSurface.apply(null, density)
+      }
+      is Transition.Stack -> {
+        incoming.translationZ = incomingTranslationZ
+        outgoingSurface.applyStackFrame(null, density)
+        incomingSurface.applyStackFrame(null, density)
+      }
+    }
     incoming.visibility = incomingVisibility
     incoming.importantForAccessibility = incomingAccessibility
     incoming.descendantFocusability = incomingFocusability

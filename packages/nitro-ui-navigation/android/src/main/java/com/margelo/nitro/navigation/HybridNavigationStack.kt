@@ -145,7 +145,6 @@ private constructor(
       BackEventCompat.EDGE_RIGHT -> AndroidBackSwipeEdge.RIGHT
       else -> return null // Android can dispatch Back from a button with no swipe edge.
     }
-    val transition = outgoing.androidBackTransition ?: return null
     val outgoingView = outgoing.fragment.view as? NavigationStackScreenView ?: return null
     val incomingView = incoming.fragment.view as? NavigationStackScreenView ?: return null
     if (outgoingView.parent !== content || incomingView.parent !== content) return null
@@ -153,6 +152,15 @@ private constructor(
     if (outgoingView.animation?.hasEnded() == false) return null
     if (outgoingView.stackTransitionAnimator != null || incomingView.stackTransitionAnimator != null) return null
     if (incomingView.visibility != View.GONE) return null
+    val backInterpolator = outgoing.androidBackTransition
+    val transition = if (backInterpolator != null) {
+      PredictiveBackPreview.Transition.Gesture(backInterpolator)
+    } else {
+      val interpolate = outgoing.stackTransitionInterpolator ?: return null
+      val frames = StackTransitionFrames(interpolate, StackTransitionOperation.POP, content)
+      if (!frames.shouldAnimate()) return null
+      PredictiveBackPreview.Transition.Stack(frames)
+    }
     return PredictiveBackPreview(content, outgoingView, incomingView, backEvent, swipeEdge, transition)
   }
 
@@ -465,9 +473,9 @@ private constructor(
     }
     val customTransition = transitionScreen?.stackTransitionInterpolator?.let { interpolate ->
       val operation = if (isPop) StackTransitionOperation.POP else StackTransitionOperation.PUSH
-      StackTransitionAnimator(interpolate, operation, content)
+      StackTransitionFrames(interpolate, operation, content)
     }
-    val animator = customTransition?.takeIf { it.shouldAnimate() }
+    val animator = customTransition?.takeIf { it.shouldAnimate() }?.let(::StackTransitionAnimator)
     if (canAnimate) {
       when {
         transitionScreen?.useSystemStackTransition == true -> transaction.setTransition(

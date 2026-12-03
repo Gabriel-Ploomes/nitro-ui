@@ -11,9 +11,9 @@ export interface StackNavigationOptions {
   headerShown?: boolean
   /** Handles Android system Back while this screen is focused, including the first screen in a stack. */
   onAndroidBackPress?: () => void
-  /** Interpolates the predictive back transition for a screen on Android 14+. */
+  /** Overrides the predictive back transition for a screen on Android 14+. */
   androidBackTransition?: AndroidBackTransition
-  /** Animates the ordinary push and pop for this route on iOS and Android. */
+  /** Animates push and pop. Android predictive back uses the pop interpolator unless overridden. */
   stackTransition?: StackTransition
   /** The native navigation bar title. Defaults to the route name. */
   title?: string
