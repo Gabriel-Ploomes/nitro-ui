@@ -75,7 +75,7 @@ namespace margelo::nitro::core {
   public:
     // Constructor and static members
     static jni::local_ref<JTypedPromise<jni::local_ref<JOptional<jni::JString>>>> getString();
-    static void setString(const jni::local_ref<jni::JString>& text);
+    static jni::local_ref<JTypedPromise<void>> setString(const jni::local_ref<jni::JString>& text);
     static jboolean hasString();
 
   protected:

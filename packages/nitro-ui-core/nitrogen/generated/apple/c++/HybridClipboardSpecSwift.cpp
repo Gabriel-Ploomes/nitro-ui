@@ -32,11 +32,14 @@ namespace margelo::nitro::core {
     return std::move(__result.value());
   }
 
-  void HybridClipboardSpecSwift::setString(const swift::String& text) {
-    auto __result = ::NitroUICore::HybridClipboardSpec_cxx::setString(text);
+  Promise<void> HybridClipboardSpecSwift::setString(const swift::String& text) {
+    auto __result = withCxxResult<Promise<void>>([&](void* __outResult) {
+      return ::NitroUICore::HybridClipboardSpec_cxx::setString(text, __outResult);
+    });
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
+    return std::move(__result.value());
   }
 
   bool HybridClipboardSpecSwift::hasString() {

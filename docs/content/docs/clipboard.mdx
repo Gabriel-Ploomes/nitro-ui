@@ -12,8 +12,12 @@ description: Copy text to the system clipboard and read it back.
 ```tsx
 import { Clipboard } from 'nitro-ui-core'
 
-Clipboard.setString('https://example.com/invite/42')
+await Clipboard.setString('https://example.com/invite/42')
 ```
+
+The promise resolves once the clipboard holds the text. On Android, it rejects for text over about 1 MB, the most the system clipboard accepts.
+
+Clipboard calls take milliseconds, because they go through a system service. They run on a background thread, so they don't hold up rendering. Calls still happen in order: reading right after `setString()` returns the new text, even if you don't wait for it.
 
 ## Read text
 

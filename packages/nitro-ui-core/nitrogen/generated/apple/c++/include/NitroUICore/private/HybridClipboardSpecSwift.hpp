@@ -59,7 +59,7 @@ namespace margelo::nitro::core {
     // Methods
     // Static methods
     static Promise<swift::Optional<swift::String>> getString();
-    static void setString(const swift::String& text);
+    static Promise<void> setString(const swift::String& text);
     static bool hasString();
 
   protected:

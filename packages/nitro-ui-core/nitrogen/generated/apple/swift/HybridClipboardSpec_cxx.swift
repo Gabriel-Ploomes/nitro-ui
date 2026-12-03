@@ -141,9 +141,10 @@ public final class HybridClipboardSpec_cxx {
     }
   }
 
-  public class func setString(text: String) -> bridge.Result_void {
+  public class func setString(text: String, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
     do {
-      try HybridClipboard.setString(text: text)
+      let value = try HybridClipboard.setString(text: text)
+      __outResult.initializeMemory(as: margelo.nitro.core.swift_bridge.Promise_void.self, repeating: value.toCpp(), count: 1)
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

@@ -25,9 +25,10 @@ namespace margelo::nitro::core {
     return __result;
   }
 
-  void JHybridClipboardSpec::setString(const jni::local_ref<jni::JString>& text) {
-    static const auto __method = JHybridClipboardSpec::JavaPart::javaClassStatic()->getStaticMethod<void(jni::alias_ref<jni::JString> /* text */)>("setString_cxx");
-    __method(JHybridClipboardSpec::JavaPart::javaClassStatic(), text);
+  jni::local_ref<JTypedPromise<void>> JHybridClipboardSpec::setString(const jni::local_ref<jni::JString>& text) {
+    static const auto __method = JHybridClipboardSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JTypedPromise<void>>(jni::alias_ref<jni::JString> /* text */)>("setString_cxx");
+    auto __result = __method(JHybridClipboardSpec::JavaPart::javaClassStatic(), text);
+    return __result;
   }
 
   jboolean JHybridClipboardSpec::hasString() {

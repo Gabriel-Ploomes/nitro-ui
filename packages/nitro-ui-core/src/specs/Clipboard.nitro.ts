@@ -20,8 +20,11 @@ export declare class Clipboard extends HybridObject {
    * Android shows a notice that the app read the clipboard, and returns `undefined` while the app is in the background.
    */
   static getString(): Promise<string | undefined>
-  /** Replaces the contents of the clipboard with text. */
-  static setString(text: string): void
+  /**
+   * Replaces the contents of the clipboard with text.
+   * Resolves once the clipboard holds the text, and rejects if the system refuses it, such as text over about 1 MB on Android.
+   */
+  static setString(text: string): Promise<void>
   /**
    * Whether the clipboard holds text.
    * Unlike {@linkcode getString}, this doesn't ask the person for permission or show a notice.

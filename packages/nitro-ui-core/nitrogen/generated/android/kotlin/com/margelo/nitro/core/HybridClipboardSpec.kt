@@ -64,7 +64,7 @@ abstract class HybridClipboardSpec: HybridObject() {
     // Static Methods
     fun getString(): Promise<String?>
 
-    fun setString(text: String): Unit
+    fun setString(text: String): Promise<Unit>
 
     fun hasString(): Boolean
   }
@@ -86,8 +86,8 @@ abstract class HybridClipboardSpec: HybridObject() {
     @JvmStatic
     @DoNotStrip
     @Keep
-    private fun setString_cxx(text: String): Unit {
-      HybridClipboard.setString(text)
+    private fun setString_cxx(text: String): Promise<Unit> {
+      return HybridClipboard.setString(text)
     }
 
     @JvmStatic

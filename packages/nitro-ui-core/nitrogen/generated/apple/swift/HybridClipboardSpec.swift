@@ -23,7 +23,7 @@ public protocol HybridClipboardSpec_protocol: HybridClipboardSpec_base, HybridOb
 
   // Static Methods
   static func getString() throws -> any Promise<String?>
-  static func setString(text: String) throws -> Void
+  static func setString(text: String) throws -> any Promise<Void>
   static func hasString() throws -> Bool
 }
 
